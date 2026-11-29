@@ -9,6 +9,16 @@ v0.16.0
 New features
 ------------
 
+Deprecations
+------------
+
+* Passing a list (such as :code:`[50, "relu"]`) as :code:`predictor_model` or
+  :code:`adversary_model` to :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`
+  or :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` is deprecated
+  and now raises a :code:`FutureWarning`. Support for lists will be removed in a
+  future release; pass a :code:`torch.nn.Module` or :code:`keras.Model` instead:
+  :pr:`XXXX` by :user:`Rayen Zouaghi <zouaghi-rayen>`.
+
 Bug fixes
 ---------
 
@@ -40,7 +50,7 @@ Bug fixes
   constraints: :pr:`1792` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
-* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and 
+* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and
   :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` correctly passthrough
   target :code:`y`, respec., sensitive features :code:`A` passed to :code:`.fit` if
   :attr:`y_transform`, respec. :attr:`sf_transform`, is :code:`None`. They also
