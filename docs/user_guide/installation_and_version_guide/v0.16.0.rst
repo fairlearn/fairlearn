@@ -17,7 +17,7 @@ Deprecations
   or :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` is deprecated
   and now raises a :code:`FutureWarning`. Support for lists will be removed in a
   future release; pass a :code:`torch.nn.Module` or :code:`keras.Model` instead:
-  :pr:`XXXX` by :user:`Rayen Zouaghi <zouaghi-rayen>`.
+  :pr:`1835` by :user:`Rayen Zouaghi <zouaghi-rayen>`.
 
 Bug fixes
 ---------
