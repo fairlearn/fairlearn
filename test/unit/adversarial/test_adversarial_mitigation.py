@@ -3,6 +3,7 @@
 
 import re
 import sys
+import warnings
 from typing import Literal
 from unittest.mock import patch
 
@@ -120,7 +121,8 @@ def test_model_init(fake_backend_env):
             "SELU",
         ],
     )
-    mitigator.fit(X, Y, sensitive_features=Z)
+    with pytest.warns(FutureWarning, match="deprecated"):
+        mitigator.fit(X, Y, sensitive_features=Z)
     layers = mitigator.backendEngine_.predictor_model.layers_
     if hasattr(layers, "layers"):
         layers = layers.layers
@@ -152,7 +154,7 @@ def test_model_init_unknown_pytorch_activation(fake_backend_env):
         fake_training=True,
         predictor_model=[10, "NotAnActivation"],
     )
-    with pytest.raises(ValueError, match="NotAnActivation"):
+    with pytest.warns(FutureWarning), pytest.raises(ValueError, match="NotAnActivation"):
         mitigator.fit(X, Y, sensitive_features=Z)
 
 
@@ -176,7 +178,8 @@ def test_model_params(fake_backend_env):
         progress_updates=0.0000001,
         callbacks=[lambda *args, **kwargs: False, lambda *args, **kwargs: False],
     )
-    mitigator.fit(X, Y, sensitive_features=Z)
+    with pytest.warns(FutureWarning, match="deprecated"):
+        mitigator.fit(X, Y, sensitive_features=Z)
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
@@ -199,7 +202,8 @@ def test_model_early_stop(fake_backend_env):
         progress_updates=0.0000001,
         callbacks=lambda callback_obj, step, *args, **kwargs: step > 5,
     )
-    mitigator.fit(X, Y, sensitive_features=Z)
+    with pytest.warns(FutureWarning, match="deprecated"):
+        mitigator.fit(X, Y, sensitive_features=Z)
     assert mitigator.n_iter_ == 6
 
 
@@ -215,7 +219,8 @@ def test_model_equalized_odds_model_setup(fake_backend_env):
         adversary_model=[3, "ReLU"],
         constraints="equalized_odds",
     )
-    mitigator.fit(X, Y, sensitive_features=Z)
+    with pytest.warns(FutureWarning, match="deprecated"):
+        mitigator.fit(X, Y, sensitive_features=Z)
     assert mitigator.backendEngine_.adversary_model.layers_.layers[0].a == 2
 
 
@@ -228,8 +233,6 @@ def test_model_kw_error_constraint(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             constraints="hihi",
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -244,8 +247,6 @@ def test_model_kw_error_ints(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             batch_size=-0.5,
             max_iter=-0.1,
         )
@@ -261,8 +262,6 @@ def test_model_kw_error_bools(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             shuffle="true",
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -277,8 +276,6 @@ def test_model_kw_error_callback(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             callbacks="hi",
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -293,8 +290,6 @@ def test_model_kw_error_callbacks(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             callbacks=[lambda x: x, "bye"],
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -622,3 +617,26 @@ def test_backend_engine_is_abstract():
 
     with pytest.raises(TypeError, match="get_model"):
         MissingModel(None, None, None, None)
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize("param", ["predictor_model", "adversary_model"])
+def test_list_model_is_deprecated(fake_backend_env, param):
+    """Passing a list as a model raises a FutureWarning naming the parameter."""
+    mitigator = get_instance(
+        fake_backend=fake_backend_env,
+        fake_mixin=False,
+        fake_training=True,
+        **{param: [10, "ReLU"]},
+    )
+    with pytest.warns(FutureWarning, match=f"list as {param} is deprecated"):
+        mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+def test_model_instances_do_not_warn(fake_backend_env):
+    """Passing model instances raises no FutureWarning."""
+    mitigator = get_instance(fake_backend=fake_backend_env, fake_mixin=False, fake_training=True)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)

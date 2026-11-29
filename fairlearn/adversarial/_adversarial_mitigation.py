@@ -109,10 +109,20 @@ class _AdversarialFairness(BaseEstimator):
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
+        .. deprecated:: 0.16.0
+            Passing a list is deprecated and will be removed in a future
+            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
+            instead.
+
     adversary_model : list, torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
+
+        .. deprecated:: 0.16.0
+            Passing a list is deprecated and will be removed in a future
+            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
+            instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
@@ -274,6 +284,19 @@ class _AdversarialFairness(BaseEstimator):
             Sensitive features.
         """
         self._validate_backend()
+
+        for model, name in (
+            (self.predictor_model, "predictor_model"),
+            (self.adversary_model, "adversary_model"),
+        ):
+            if isinstance(model, list):
+                warnings.warn(
+                    f"Passing a list as {name} is deprecated and will be removed "
+                    "in a future release. Pass a torch.nn.Module or keras.Model "
+                    "instead.",
+                    FutureWarning,
+                    stacklevel=4,  # user -> fit/partial_fit -> _validate_input -> __setup
+                )
 
         # Verify the constraints and set up the corresponding network structure.
         if self.constraints == "demographic_parity":
@@ -898,10 +921,20 @@ class AdversarialFairnessClassifier(ClassifierMixin, _AdversarialFairness):
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
+        .. deprecated:: 0.16.0
+            Passing a list is deprecated and will be removed in a future
+            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
+            instead.
+
     adversary_model : list, torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
+
+        .. deprecated:: 0.16.0
+            Passing a list is deprecated and will be removed in a future
+            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
+            instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
@@ -1098,10 +1131,20 @@ class AdversarialFairnessRegressor(RegressorMixin, _AdversarialFairness):
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
+        .. deprecated:: 0.16.0
+            Passing a list is deprecated and will be removed in a future
+            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
+            instead.
+
     adversary_model : list, torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
+
+        .. deprecated:: 0.16.0
+            Passing a list is deprecated and will be removed in a future
+            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
+            instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
