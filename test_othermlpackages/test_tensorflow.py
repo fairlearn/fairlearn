@@ -74,4 +74,6 @@ def test_adversarial_classification():
         random_state=123,
     )
 
-    ptc.run_AdversarialFairness_classification(mitigator)
+    # Lists are deprecated; this keeps the deprecated path covered on a real backend.
+    with pytest.warns(FutureWarning, match="deprecated"):
+        ptc.run_AdversarialFairness_classification(mitigator)
