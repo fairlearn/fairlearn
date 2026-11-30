@@ -50,7 +50,12 @@ class InterpolatedThresholder(MetaEstimatorMixin, BaseEstimator):
         between 0 and 1.
 
     prefit : bool
-        if `True` then the base estimator is not fitted in :meth:`fit`.
+        If `True`, the base estimator is assumed to be already trained and is
+        used as is, i.e., it is not fitted in :meth:`fit`. If `False`, a clone
+        of the base estimator is fitted in :meth:`fit`. With `prefit=True` a
+        warning is raised if :func:`sklearn.utils.validation.check_is_fitted`
+        cannot confirm that the base estimator is fitted. This can be ignored
+        if the base estimator is known to be fitted.
 
     predict_method : {'auto', 'predict_proba', 'decision_function', 'predict'\
             }, default='auto'
