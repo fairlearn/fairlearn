@@ -9,7 +9,6 @@ from sklearn.utils import shuffle
 from ._constants import (
     _DIST_TYPE_NOT_IMPLEMENTED,
     _KWARG_ERROR_MESSAGE,
-    _LIST_MODEL_UNSUPPORTED,
     _NO_LOSS,
     _NOT_IMPLEMENTED,
     _X_NOT_2D,
@@ -48,29 +47,14 @@ class BackendEngine(ABC):
         self.base = base
 
         _check_2d(X)
-        n_X_features = X.shape[1]
-        n_Y_features = base._y_transform.n_features_out_
-        n_A_features = base._sf_transform.n_features_out_
 
         # Set up models
         if base.warm_start and hasattr(base, "backendEngine_"):
             self.predictor_model = base.backendEngine_.predictor_model
             self.adversary_model = base.backendEngine_.adversary_model
         else:
-            self.predictor_model = self.__init_model__(
-                base.predictor_model,
-                base.predictor_loss_,
-                n_X_features,
-                n_Y_features,
-                "predictor",
-            )
-            self.adversary_model = self.__init_model__(
-                base.adversary_model,
-                base.adversary_loss_,
-                n_Y_features * (2 if base.pass_y_ else 1),
-                n_A_features,
-                "adversary",
-            )
+            self.predictor_model = self.__init_model__(base.predictor_model, "predictor")
+            self.adversary_model = self.__init_model__(base.adversary_model, "adversary")
 
         if hasattr(self, "__move_model__"):
             self.__move_model__()
@@ -87,41 +71,22 @@ class BackendEngine(ABC):
             base.adversary_optimizer, self.adversary_model, "adversary"
         )
 
-    def __init_model__(self, model_param, loss_param, X_features, y_features, name):
+    def __init_model__(self, model_param, name):
         """
-        Get an initialized model.
+        Check that the model is an instance of self.model_class and return it.
 
         Parameters
         ----------
-        model_param : list, self.model_class
-            parameter that specifies the model
-        loss_param
-            loss function. If this is a str then it is auto-inferred and we
-            can build a model here. If it is not a str then we cannot infer,
-            and we will raise an error if model_param is a list
-        X_features : int
-            number of features in input variable
-        y_features : int
-            number of features in target variable
+        model_param : self.model_class
+            initialized model
         name : str
             name of model, either "predictor" or "adversary"
         """
-        if isinstance(model_param, list):
-            if not isinstance(loss_param, str):
-                # Can not parse model as list when loss is undefined
-                raise ValueError(_LIST_MODEL_UNSUPPORTED.format(name, name))
-            predictor_list_nodes = [X_features] + model_param + [y_features]
-            if loss_param == "binary":
-                predictor_list_nodes.append("sigmoid")
-            elif loss_param == "category":
-                predictor_list_nodes.append("softmax")
-
-            return self.get_model(list_nodes=predictor_list_nodes)
-        elif issubclass(type(model_param), self.model_class):
+        if issubclass(type(model_param), self.model_class):
             return model_param
         else:
             raise ValueError(
-                _KWARG_ERROR_MESSAGE.format(f"{name}_model", f"a list or a '{name}_model'")
+                _KWARG_ERROR_MESSAGE.format(f"{name}_model", f"an instance of {self.model_class}")
             )
 
     def __init_loss__(self, loss_param, name):

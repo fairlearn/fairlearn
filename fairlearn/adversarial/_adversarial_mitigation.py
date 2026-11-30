@@ -285,19 +285,6 @@ class _AdversarialFairness(BaseEstimator):
         """
         self._validate_backend()
 
-        for model, name in (
-            (self.predictor_model, "predictor_model"),
-            (self.adversary_model, "adversary_model"),
-        ):
-            if isinstance(model, list):
-                warnings.warn(
-                    f"Passing a list as {name} is deprecated and will be removed "
-                    "in a future release. Pass a torch.nn.Module or keras.Model "
-                    "instead.",
-                    FutureWarning,
-                    stacklevel=4,  # user -> fit/partial_fit -> _validate_input -> __setup
-                )
-
         # Verify the constraints and set up the corresponding network structure.
         if self.constraints == "demographic_parity":
             self.pass_y_ = False
@@ -732,7 +719,7 @@ class _AdversarialFairness(BaseEstimator):
         Firstly, if the backend is a BackendEngine subclass, we just use this.
         Else, we check if parameters comply with a torch backend. Do this by
         checking if backend is set to torch or auto, we have torch installed,
-        and whether the models are torch models (or lists). If any step fails,
+        and whether the models are torch models. If any step fails,
         we try the same for tensorflow, and if that also fails then we give an
         appropriate error message.
         """
@@ -753,8 +740,8 @@ class _AdversarialFairness(BaseEstimator):
                 import torch
 
                 torch_installed = True
-                if isinstance(self.predictor_model, list | torch.nn.Module) and isinstance(
-                    self.adversary_model, list | torch.nn.Module
+                if isinstance(self.predictor_model, torch.nn.Module) and isinstance(
+                    self.adversary_model, torch.nn.Module
                 ):
                     self.backend_ = PytorchEngine
                     return
@@ -762,7 +749,7 @@ class _AdversarialFairness(BaseEstimator):
                     raise ValueError(
                         _KWARG_ERROR_MESSAGE.format(
                             "predictor_model and adversary_model",
-                            "a list or torch.nn.Module",
+                            "a torch.nn.Module",
                         )
                     )
             except ImportError:
@@ -774,8 +761,8 @@ class _AdversarialFairness(BaseEstimator):
                 import keras
 
                 tensorflow_installed = True
-                if isinstance(self.predictor_model, list | keras.Model) and isinstance(
-                    self.adversary_model, list | keras.Model
+                if isinstance(self.predictor_model, keras.Model) and isinstance(
+                    self.adversary_model, keras.Model
                 ):
                     self.backend_ = TensorflowEngine
                     return
@@ -783,7 +770,7 @@ class _AdversarialFairness(BaseEstimator):
                     raise ValueError(
                         _KWARG_ERROR_MESSAGE.format(
                             "predictor_model and adversary_model",
-                            "a list or keras.Model",
+                            "a keras.Model",
                         )
                     )
             except ImportError:
@@ -797,7 +784,7 @@ class _AdversarialFairness(BaseEstimator):
         raise ValueError(
             _KWARG_ERROR_MESSAGE.format(
                 "predictor_model and adversary_model",
-                "a list, torch.nn.Module, or keras.Model. Also, "
+                "a torch.nn.Module or keras.Model. Also, "
                 + "make sure to have installed the corresponding backend",
             )
         )
