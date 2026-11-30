@@ -439,18 +439,6 @@ class _AdversarialFairness(BaseEstimator):
                 )
             )
 
-        # Kept as if/else: the `[]` branch carries an F841 waiver and note that
-        # a one-line ternary would not preserve cleanly.
-        if self.predictor_model is not None:  # noqa: SIM108
-            predictor_model = self.predictor_model
-        else:
-            predictor_model = []  # [] is a NN with no hidden layers # noqa: F841
-
-        if self.adversary_model is not None:  # noqa: SIM108
-            adversary_model = self.adversary_model
-        else:
-            adversary_model = []  # noqa: F841
-
         batch_size = X.shape[0] if self.batch_size == -1 else self.batch_size
         batches = ceil(X.shape[0] / batch_size)
 

@@ -207,20 +207,3 @@ class BackendEngine(ABC):
         methods.
         """
         raise ValueError(_DIST_TYPE_NOT_IMPLEMENTED.format(self.__class__.__name__, dist_type))
-
-    @abstractmethod
-    def get_model(self, list_nodes):
-        """
-        Build a model from a list of keywords.
-
-        A BackendEngine should implement get_model in order to
-        simplify the user's work. In particular, we will adhere
-        to the following API where list_nodes is a list of neural network
-        layers.
-
-        Parameters
-        ----------
-        list_nodes: list
-            list of keywords.
-        """
-        raise NotImplementedError(_NOT_IMPLEMENTED)
