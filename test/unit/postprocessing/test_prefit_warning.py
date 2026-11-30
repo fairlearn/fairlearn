@@ -25,8 +25,10 @@ class NonSklearnFittedPredictor(BaseEstimator):
 
     def __init__(self, scores):
         self.scores = scores
+        self.fit_called = False
 
     def fit(self, X, y=None, **kwargs):
+        self.fit_called = True
         return self
 
     def predict(self, X):
@@ -121,6 +123,8 @@ def test_no_prefit_warning_when_estimator_is_fitted_by_postprocessor(
         fit_postprocessor(postprocessor)
 
     assert postprocessor.estimator_ is not postprocessor.estimator
+    assert postprocessor.estimator_.fit_called
+    assert not postprocessor.estimator.fit_called
 
 
 def test_prefit_no_warning_for_fitted_logistic_regression():

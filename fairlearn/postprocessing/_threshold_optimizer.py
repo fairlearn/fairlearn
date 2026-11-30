@@ -12,10 +12,9 @@ from __future__ import annotations
 
 import logging
 import math
-import re
 from numbers import Integral, Real
 from typing import Literal
-from warnings import catch_warnings, filterwarnings, warn
+from warnings import warn
 
 import numpy as np
 import pandas as pd
@@ -381,10 +380,11 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
     def _create_interpolated_thresholder(self, interpolation_dict):
         """Wrap ``estimator_`` and the interpolations in an :class:`InterpolatedThresholder`.
 
-        :meth:`fit` has already dealt with the fitted state of the estimator,
-        so the internal thresholder must not warn about it a second time. That
-        warning would also mention ``prefit=True`` and a class that the user
-        never created, even if the user passed ``prefit=False``.
+        :meth:`fit` has already dealt with the fitted state of the estimator.
+        The state of the thresholder is therefore set directly instead of
+        calling its ``fit``, which would warn about the estimator a second
+        time. That warning would also mention ``prefit=True`` and a class that
+        the user never created, even if the user passed ``prefit=False``.
         """
         thresholder = InterpolatedThresholder(
             self.estimator_,
@@ -392,15 +392,9 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             prefit=True,
             predict_method=self._predict_method,
         )
-        with catch_warnings():
-            filterwarnings(
-                "ignore",
-                message=re.escape(
-                    BASE_ESTIMATOR_NOT_FITTED_WARNING.format(InterpolatedThresholder.__name__)
-                ),
-                category=UserWarning,
-            )
-            return thresholder.fit(None, None)
+        thresholder.estimator_ = self.estimator_
+        thresholder._predict_method = self._predict_method
+        return thresholder
 
     def predict(self, X, *, sensitive_features, random_state=None):
         """Predict label for each sample in X while taking into account sensitive features.
