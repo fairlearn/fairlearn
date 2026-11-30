@@ -24,6 +24,15 @@ absent during fitting.
 Bug fixes
 ---------
 
+* The warning that :class:`~fairlearn.postprocessing.ThresholdOptimizer` raises with
+  :code:`prefit=True` when :code:`check_is_fitted` cannot confirm that the base
+  estimator is fitted now explains what :code:`prefit` is and says when it can be
+  ignored and when to fit the estimator or use :code:`prefit=False`.
+  :class:`~fairlearn.postprocessing.ThresholdOptimizer` also no longer raises this
+  warning a second time from its internal
+  :class:`~fairlearn.postprocessing.InterpolatedThresholder`, including when the user passed
+  :code:`prefit=False`: :pr:`1837` by :user:`Beehtrix`.
+
 * :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
   the labels and the predictions both have an unsigned integer dtype such as
   :code:`np.uint8`. Previously, each false positive was wrapped around to
