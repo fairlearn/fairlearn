@@ -12,9 +12,7 @@ def test_no_library(library):
     X = [[0]]
     Y = [0]
     with pytest.raises(RuntimeError) as exc:
-        AdversarialFairnessClassifier(
-            backend=library, predictor_model=[5, 5], adversary_model=[2]
-        ).fit(X, Y, sensitive_features=Y)
+        AdversarialFairnessClassifier(backend=library).fit(X, Y, sensitive_features=Y)
 
     if library == "auto":
         assert (

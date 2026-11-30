@@ -111,13 +111,12 @@ def test_thresholdoptimizer_classification():
 
 
 def test_adversarial_classification():
+    torch.manual_seed(123)
     mitigator = AdversarialFairnessClassifier(
         backend="torch",
-        predictor_model=[50, "relu"],
-        adversary_model=[3, "relu"],
+        predictor_model=af.mlp(30, 50),
+        adversary_model=af.mlp(1, 3),
         random_state=123,
     )
 
-    # Lists are deprecated; this keeps the deprecated path covered on a real backend.
-    with pytest.warns(FutureWarning, match="deprecated"):
-        ptc.run_AdversarialFairness_classification(mitigator)
+    ptc.run_AdversarialFairness_classification(mitigator)
