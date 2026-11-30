@@ -2,7 +2,7 @@
 # Licensed under the MIT License.
 
 import warnings
-from contextlib import suppress
+from contextlib import nullcontext
 
 import numpy as np
 import pytest
@@ -90,10 +90,15 @@ def test_prefit_warning_for_unfitted_sklearn_estimator(
 ):
     postprocessor = make_postprocessor(ExamplePredictor(scores_ex), prefit=True)
 
-    # ThresholdOptimizer then fails to predict with the unfitted estimator
+    # ThresholdOptimizer then fails when predicting with the unfitted estimator
+    expected_error = (
+        pytest.raises(AttributeError, match="scores_")
+        if name == "ThresholdOptimizer"
+        else nullcontext()
+    )
     with (
         pytest.warns(UserWarning, match="could not confirm that the base estimator"),
-        suppress(AttributeError),
+        expected_error,
     ):
         fit_postprocessor(postprocessor)
 

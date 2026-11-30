@@ -49,13 +49,17 @@ class InterpolatedThresholder(MetaEstimatorMixin, BaseEstimator):
         operation1 must be instances of :class:`ThresholdOperation`, and p_ignore must be
         between 0 and 1.
 
-    prefit : bool
+    prefit : bool, default=False
         If `True`, the base estimator is assumed to be already trained and is
         used as is, i.e., it is not fitted in :meth:`fit`. If `False`, a clone
         of the base estimator is fitted in :meth:`fit`. With `prefit=True` a
         warning is raised if :func:`sklearn.utils.validation.check_is_fitted`
         cannot confirm that the base estimator is fitted. This can be ignored
-        if the base estimator is known to be fitted.
+        if the base estimator is known to be fitted. Otherwise, fit the base
+        estimator before passing it in, or use `prefit=False`. Also use
+        `prefit=False` if this object is cloned (for instance by
+        :func:`sklearn.model_selection.cross_validate`), because the clone of
+        the base estimator is no longer fitted.
 
     predict_method : {'auto', 'predict_proba', 'decision_function', 'predict'\
             }, default='auto'
