@@ -491,7 +491,7 @@ def test_torch_backend_wrong_predictor_class(fake_backend_env):
         ValueError,
         match=re.escape(
             "Key-word argument 'predictor_model and adversary_model'"
-            " should be set to a list or torch.nn.Module."
+            " should be set to a torch.nn.Module."
         ),
     ):
         mitigator._validate_backend()
@@ -506,10 +506,45 @@ def test_tensorflow_backend_wrong_predictor_class(fake_backend_env):
         ValueError,
         match=re.escape(
             "Key-word argument 'predictor_model and adversary_model'"
-            " should be set to a list or keras.Model."
+            " should be set to a keras.Model."
         ),
     ):
         mitigator._validate_backend()
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize("param", ["predictor_model", "adversary_model"])
+@pytest.mark.parametrize("auto", [True, False])
+def test_list_model_rejected_by_validation(fake_backend_env, param, auto):
+    """Passing a list as a model raises a ValueError asking for a model instance."""
+    model_type = {"torch": "torch.nn.Module", "tensorflow": "keras.Model"}[fake_backend_env]
+    expected = "torch.nn.Module or keras.Model" if auto else model_type
+    mitigator = get_instance(
+        fake_backend=fake_backend_env,
+        backend="auto" if auto else fake_backend_env,
+        **{param: [10, "relu"]},
+    )
+    with pytest.raises(
+        ValueError,
+        match=re.escape(
+            "Key-word argument 'predictor_model and adversary_model'"
+            f" should be set to a {expected}."
+        ),
+    ):
+        mitigator._validate_backend()
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize("param", ["predictor_model", "adversary_model"])
+def test_list_model_rejected_by_engine(fake_backend_env, param):
+    """A BackendEngine passed as backend skips validation, so it must reject lists too."""
+    mitigator = get_instance(
+        fake_backend=fake_backend_env,
+        fake_training=True,
+        **{param: [10, "relu"]},
+    )
+    with pytest.raises(ValueError, match=f"'{param}' should be set to an instance of"):
+        mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch"], indirect=True)
@@ -531,20 +566,17 @@ def test_backend_engine_is_abstract():
     methods that have no generic implementation."""
     from fairlearn.adversarial._backend_engine import BackendEngine
 
-    abstract = {"evaluate", "train_step", "get_optimizer", "get_model"}
+    abstract = {"evaluate", "train_step", "get_optimizer"}
     assert BackendEngine.__abstractmethods__ == abstract
     with pytest.raises(TypeError, match="abstract"):
         BackendEngine(None, None, None, None)
 
-    class MissingModel(BackendEngine):
+    class MissingOptimizer(BackendEngine):
         def evaluate(self, X):
             pass
 
         def train_step(self, X, Y, A):
             pass
 
-        def get_optimizer(self, optim_param, model):
-            pass
-
-    with pytest.raises(TypeError, match="get_model"):
-        MissingModel(None, None, None, None)
+    with pytest.raises(TypeError, match="get_optimizer"):
+        MissingOptimizer(None, None, None, None)
