@@ -9,14 +9,15 @@ v0.16.0
 New features
 ------------
 
-Deprecations
-------------
+Breaking changes
+----------------
 
-* Passing a list (such as :code:`[50, "relu"]`) as :code:`predictor_model` or
-  :code:`adversary_model` to :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`
-  or :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` is deprecated
-  and now raises a :code:`FutureWarning`. Support for lists will be removed in a
-  future release; pass a :code:`torch.nn.Module` or :code:`keras.Model` instead:
+* :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` and
+  :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` no longer accept a
+  list (such as :code:`[50, "relu"]`) as :code:`predictor_model` or
+  :code:`adversary_model` and now raise a :code:`ValueError`; pass a
+  :code:`torch.nn.Module` or :code:`keras.Model` instead. The :code:`get_model`
+  method of :code:`BackendEngine` is removed:
   :pr:`1835` by :user:`Rayen Zouaghi <zouaghi-rayen>`.
 
 Bug fixes

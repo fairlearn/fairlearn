@@ -86,9 +86,7 @@ vector of real-valued scores, not the one-hot-encoded discrete prediction::
 
 The same works with PyTorch. For example, a predictor with one hidden layer of
 50 nodes and ReLU activations, and an adversary with one hidden layer of 3 nodes,
-for a binary target and a binary sensitive feature. This is the network that the
-deprecated list form :code:`[50, "relu"]` built, including the final sigmoid it
-added for binary data::
+for a binary target and a binary sensitive feature::
 
     import torch
 
@@ -108,12 +106,6 @@ added for binary data::
         predictor_model=predictor_model,
         adversary_model=adversary_model
     )
-
-.. deprecated:: 0.16.0
-    Passing a list such as :code:`[50, "relu"]` as :code:`predictor_model` or
-    :code:`adversary_model`, to let Fairlearn build the network, is deprecated
-    and will be removed in a future release. Pass a :code:`torch.nn.Module`
-    or :code:`keras.Model` instead, as shown above.
 
 .. _adversarial_data_types:
 
