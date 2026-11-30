@@ -173,7 +173,8 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         a warning is raised if :func:`sklearn.utils.validation.check_is_fitted`
         cannot confirm that the estimator is fitted. This can be ignored if
         the estimator is known to be fitted, which is common for estimators
-        that do not follow the scikit-learn estimator API. Note that when used
+        that have a ``fit`` method but do not set fitted attributes (ending in
+        an underscore) the way scikit-learn estimators do. Note that when used
         with :func:`sklearn.model_selection.cross_val_score` or
         :class:`sklearn.model_selection.GridSearchCV`, the estimator is cloned
         and its fitted state is lost, so ``prefit=False`` should be used in
