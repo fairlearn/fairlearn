@@ -93,36 +93,23 @@ class _AdversarialFairness(BaseEstimator):
         the backend from the :code:`predictor_model`.
         You can also pass in a BackendEngine class.
 
-    predictor_model : list, torch.nn.Module, keras.Model
+    predictor_model : torch.nn.Module, keras.Model
         The predictor model to train.
-        Instead of a neural network model, it is possible to pass a list
-        :math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-        the number of nodes (if :math:`k_i` is an integer) or
-        an activation function (if :math:`k_i` is a string) or
-        a layer or activation function instance directly (if :math:`k_i` is
-        a callable). The default parameter is :code:`[]`, which indicates
-        a neural network without any hidden layers.
-        However, the number of nodes in the input
-        and output layer are automatically inferred from data, and the final
-        activation function (such as softmax for categorical
-        predictors) are inferred from data.
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-        .. deprecated:: 0.16.0
-            Passing a list is deprecated and will be removed in a future
-            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
-            instead.
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
-    adversary_model : list, torch.nn.Module, keras.Model
+    adversary_model : torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
 
-        .. deprecated:: 0.16.0
-            Passing a list is deprecated and will be removed in a future
-            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
-            instead.
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
@@ -880,36 +867,23 @@ class AdversarialFairnessClassifier(ClassifierMixin, _AdversarialFairness):
         the backend from the :code:`predictor_model`.
         You can also pass in a BackendEngine class.
 
-    predictor_model : list, torch.nn.Module, keras.Model
+    predictor_model : torch.nn.Module, keras.Model
         The predictor model to train.
-        Instead of a neural network model, it is possible to pass a list
-        :math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-        the number of nodes (if :math:`k_i` is an integer) or
-        an activation function (if :math:`k_i` is a string) or
-        a layer or activation function instance directly (if :math:`k_i` is
-        a callable). The default parameter is :code:`[]`, which indicates
-        a neural network without any hidden layers.
-        However, the number of nodes in the input
-        and output layer are automatically inferred from data, and the final
-        activation function (such as softmax for categorical
-        predictors) are inferred from data.
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-        .. deprecated:: 0.16.0
-            Passing a list is deprecated and will be removed in a future
-            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
-            instead.
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
-    adversary_model : list, torch.nn.Module, keras.Model
+    adversary_model : torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
 
-        .. deprecated:: 0.16.0
-            Passing a list is deprecated and will be removed in a future
-            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
-            instead.
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
@@ -1090,36 +1064,23 @@ class AdversarialFairnessRegressor(RegressorMixin, _AdversarialFairness):
         the backend from the :code:`predictor_model`.
         You can also pass in a BackendEngine class.
 
-    predictor_model : list, torch.nn.Module, keras.Model
+    predictor_model : torch.nn.Module, keras.Model
         The predictor model to train.
-        Instead of a neural network model, it is possible to pass a list
-        :math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-        the number of nodes (if :math:`k_i` is an integer) or
-        an activation function (if :math:`k_i` is a string) or
-        a layer or activation function instance directly (if :math:`k_i` is
-        a callable). The default parameter is :code:`[]`, which indicates
-        a neural network without any hidden layers.
-        However, the number of nodes in the input
-        and output layer are automatically inferred from data, and the final
-        activation function (such as softmax for categorical
-        predictors) are inferred from data.
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-        .. deprecated:: 0.16.0
-            Passing a list is deprecated and will be removed in a future
-            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
-            instead.
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
-    adversary_model : list, torch.nn.Module, keras.Model
+    adversary_model : torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
 
-        .. deprecated:: 0.16.0
-            Passing a list is deprecated and will be removed in a future
-            release. Pass a :code:`torch.nn.Module` or :code:`keras.Model`
-            instead.
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
