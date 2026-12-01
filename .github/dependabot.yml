@@ -30,36 +30,12 @@ updates:
       - dependency-name: ruff
       - dependency-name: setuptools
     groups:
-      testing:
+      development:
         patterns:
-          - "pytest*"
-          - matplotlib
-          - wheel
-          - lightgbm
-          - xlrd
-          - polars
-          - pyarrow
-        update-types:
-          - minor
-          - patch
-      documentation:
-        patterns:
-          - pypandoc
-          - "sphinx*"
-          - numpydoc
-          - pydata-sphinx-theme
-          - "jupyterlite*"
-          - packaging
-          - seaborn
-          - torch
-          - memory-profiler
-        update-types:
-          - minor
-          - patch
-      tooling:
-        patterns:
-          - build
-          - pre-commit
+          - "*"
+        exclude-patterns:
+          - ty
+          - pandas-stubs
         update-types:
           - minor
           - patch
