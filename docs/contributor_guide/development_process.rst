@@ -251,7 +251,9 @@ Maintaining development and workflow dependencies
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ``.github/dependabot.yml`` schedules weekly update proposals for GitHub Actions
-and uv development dependencies. Minor and patch updates are grouped separately
+and uv development dependencies, with a seven-day cooldown for new releases.
+The cooldown applies to version updates, not security updates.
+Minor and patch updates are grouped separately
 for Actions, testing, documentation, and tooling; major updates are proposed
 individually. Each ecosystem allows three open version-update pull requests,
 for up to six in total, not including security-update pull requests.
