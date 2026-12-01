@@ -76,14 +76,6 @@ Matplotlib and the adversarial ML backends remain optional for end users. Develo
 groups install Matplotlib and Torch for tests and examples; they are not added to
 Fairlearn's published runtime requirements.
 
-Pytest enables ``--strict-markers`` and ``--strict-config`` through
-``pyproject.toml``. Register new markers before using them and fix configuration
-warnings rather than disabling these checks.
-
-The pull request wheel-build job also checks both the source distribution and
-wheel with ``twine check --strict``. This catches missing metadata and invalid
-README rendering before release; the release workflow retains the same check.
-
 Dependencies and the development lockfile
 """"""""""""""""""""""""""""""""""""""""""""
 
