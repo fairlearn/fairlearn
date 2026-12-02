@@ -11,7 +11,8 @@ New features
 
 * :class:`~fairlearn.metrics.MetricFrame` supports bootstrap intervals
   conditional on the observed sizes of groups defined by sensitive and
-  control features via :code:`bootstrap_stratify=True`. By :user:`LowmistLMT`.
+  control features via :code:`bootstrap_stratify=True`.
+  :pr:`1840` by :user:`LowmistLMT`.
 
 Bug fixes
 ---------
