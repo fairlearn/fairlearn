@@ -133,6 +133,10 @@ Documentation
 Other improvements
 ------------------
 
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` now evaluates candidate
+  thresholds in batches using cumulative label counts, improving fit time for
+  estimators that produce many distinct scores. By :user:`LowmistLMT`.
+
 * Standardized development environments on :code:`uv sync` and :code:`uv run`,
   with tests, docs, and tooling dependency groups and a committed development
   lockfile. Minimum, latest, minimal-installation, and nightly compatibility

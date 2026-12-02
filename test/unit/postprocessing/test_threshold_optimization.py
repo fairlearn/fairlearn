@@ -1100,3 +1100,43 @@ def test_threshold_optimizer_works_with_3d_X():
     )
 
     assert len(preds) == len(y)
+
+
+@pytest.mark.parametrize(
+    "constraint,perfect_group,tied_group",
+    [
+        ("demographic_parity", [0, 1, 0, 1], [0, 2 / 3, 2 / 3, 2 / 3]),
+        ("equalized_odds", [0.5, 1, 0.5, 1], [0, 1, 1, 1]),
+    ],
+)
+def test_tied_thresholds_in_intersectional_groups(constraint, perfect_group, tied_group):
+    # In each region one group separates the classes perfectly, while the
+    # other has two positives and a negative tied at the same score. The
+    # second region reverses the score order, so it needs a flipped rule.
+    scores = np.array([0, 1, 0, 1, 0, 1, 1, 1])
+    X = pd.DataFrame(np.r_[scores, -scores])
+    labels = np.tile([0, 1, 0, 1], 4)
+    groups = pd.DataFrame(
+        {
+            "region": np.repeat(["north", "south"], 8),
+            "segment": np.tile(np.repeat(["a", "b"], 4), 2),
+        }
+    )
+    estimator = ThresholdOptimizer(
+        estimator=PassThroughPredictor(),
+        constraints=constraint,
+        flip=True,
+        grid_size=4,
+        predict_method="predict",
+    ).fit(X, labels, sensitive_features=groups)
+
+    # Parity attains its optimum at selection rate 1/2 in all four groups.
+    # Equalized odds attains its optimum at FPR 1/2 and TPR 1.
+    expected = np.tile(perfect_group + tied_group, 2)
+    probabilities = estimator._pmf_predict(X, sensitive_features=groups)
+    np.testing.assert_allclose(probabilities[:, 1], expected)
+    np.testing.assert_allclose(probabilities[:, 0], 1 - expected)
+    draws = np.random.RandomState(42).rand(len(expected))
+    np.testing.assert_array_equal(
+        estimator.predict(X, sensitive_features=groups, random_state=42), draws <= expected
+    )
