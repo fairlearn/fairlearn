@@ -375,3 +375,18 @@ class TestFairlearnDataset:
     def test_fetch_acs_income_value_error(self):
         with pytest.raises(ValueError):
             fetch_acs_income(states=["XY"], data_home=DATA_HOME)
+
+    @pytest.mark.parametrize("as_frame", [True, False])
+    def test_fetch_acs_income_feature_names_match_data(self, as_frame):
+        names = ["AGEP", "COW", "SCHL", "MAR", "OCCP", "POBP", "RELP", "WKHP", "SEX", "RAC1P"]
+        data = pd.DataFrame(np.ones((3, len(names))), columns=names)
+        data["ST"] = [1.0, 50.0, 50.0]
+        bunch = Bunch(
+            data=data,
+            target=pd.Series([10.0, 20.0, 30.0], name="PINCP"),
+            feature_names=list(data.columns),
+        )
+        with patch("fairlearn.datasets._fetch_acs_income.fetch_openml", return_value=bunch):
+            result = fetch_acs_income(as_frame=as_frame, states=["VT"])
+        assert result.feature_names == names
+        assert result.data.shape == (2, len(names))

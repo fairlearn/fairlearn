@@ -103,6 +103,10 @@ Bug fixes
   during :code:`fit`. Previously every row of such a group was silently predicted as 0:
   :pr:`1743` by :user:`Raashish Aggarwal <raashish1601>`.
 
+* :func:`~fairlearn.datasets.fetch_acs_income` returns :code:`feature_names`
+  that match the columns of :code:`data`. Previously it also listed the dropped
+  state column :code:`ST`, giving 11 names for 10 columns: :user:`kevincommits`.
+
 Documentation
 -------------
 
