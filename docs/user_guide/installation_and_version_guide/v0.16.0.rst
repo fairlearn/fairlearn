@@ -105,7 +105,8 @@ Bug fixes
 
 * :func:`~fairlearn.datasets.fetch_acs_income` returns :code:`feature_names`
   that match the columns of :code:`data`. Previously it also listed the dropped
-  state column :code:`ST`, giving 11 names for 10 columns: :user:`kevincommits`.
+  state column :code:`ST`, giving 11 names for 10 columns:
+  :pr:`1842` by :user:`kevincommits`.
 
 Documentation
 -------------
