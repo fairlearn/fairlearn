@@ -14,7 +14,7 @@ New features
   Training on them reduces the model's reliance on the sensitive feature; the band
   width :code:`beta` controls the fairness-accuracy trade-off and :code:`constraint`
   targets demographic parity, equal opportunity or equalized odds:
-  :pr:`XXXX` by :user:`Patrik Kenfack <patrikken>`.
+  :pr:`#1843` by :user:`Patrik Kenfack <patrikken>`.
 
 Bug fixes
 ---------
