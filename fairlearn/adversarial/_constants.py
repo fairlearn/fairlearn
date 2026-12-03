@@ -23,22 +23,6 @@ _NO_LOSS = (
     "Can not interpret {}. Please provide a callable as key-word argument. "
     + "Or, pass 'binary', 'category', or 'continuous'. "
 )
-_MODEL_UNRECOGNIZED_STR = (
-    "Key-word argument predictor_model or adversary_model received "
-    + "an unrecognized string: {}. If you were trying to signal a "
-    + "certain activation function, try passing an instance of that "
-    + "function directly."
-)
-_MODEL_UNRECOGNIZED_ITEM = (
-    "Key-word argument predictor_model or adversary_model received "
-    + "an unrecognized item: {}. Either pass an int to signal a linear layer, "
-    + "a callable to add directly to the model (such as an activation "
-    + "function) or a supported keyword (string)."
-)
 _TYPE_UNKNOWN_ERROR = "Unknown label type."
-_LIST_MODEL_UNSUPPORTED = (
-    "Passing model {}_model as list of keywords is not "
-    + "supported when the accompanying {}_loss is not a keyword."
-)
 _CALLBACK_RETURNS_ERROR = "Callback function returned a non-boolean value"
 _X_NOT_2D = "Expected 'X' to be a two-dimensional array, but got an array with {} dimension(s)."
