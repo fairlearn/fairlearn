@@ -221,3 +221,16 @@ class TestExponentiatedGradientArguments:
             sample_weight_name="logistic__sample_weight",
         )
         expgrad.fit(X, y, sensitive_features=(A))
+
+
+@pytest.mark.parametrize("eps", [0, -0.1, float("nan"), float("inf"), "0.01", None])
+def test_invalid_eps_raises(eps):
+    X, y, A = _get_data()
+    expgrad = ExponentiatedGradient(
+        LogisticRegression(solver="lbfgs"),
+        constraints=DemographicParity(),
+        eps=eps,
+        max_iter=3,
+    )
+    with pytest.raises(ValueError, match="eps must be a positive finite number"):
+        expgrad.fit(X, y, sensitive_features=A)
