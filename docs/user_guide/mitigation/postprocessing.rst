@@ -478,7 +478,13 @@ If it detects that the estimator may not be fitted as defined by
 it prints a warning, but still proceeds with the assumption that the user
 knows what they are doing. Not every machine learning package adheres to
 scikit-learn's convention of setting all members with trailing underscore
-during :code:`fit()`, so this is unfortunately an imperfect check.
+during :code:`fit()`, so this is unfortunately an imperfect check. If you know
+that you fitted the estimator, you can ignore the warning. If the estimator has
+not been fitted, fit it first or use :code:`prefit=False`. Also use
+:code:`prefit=False` when :class:`ThresholdOptimizer` is cloned, for example by
+:func:`sklearn.model_selection.cross_validate` or
+:class:`sklearn.model_selection.GridSearchCV`, because the clone of the
+estimator is no longer fitted.
 
 
 .. topic:: References
