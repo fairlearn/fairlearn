@@ -12,6 +12,14 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.GridSearch` now raises a :code:`ValueError`
+  when :code:`grid_size` is not a positive integer, and :code:`grid_size=1`
+  fits the single unconstrained predictor, instead of both failing with a
+  :code:`ZeroDivisionError`.
+  :class:`~fairlearn.reductions.ExponentiatedGradient` now raises a
+  :code:`ValueError` when :code:`eps` is not a positive finite number, instead
+  of a :code:`ZeroDivisionError` or an obscure linear programming error.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
