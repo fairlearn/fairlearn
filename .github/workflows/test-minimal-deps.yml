@@ -1,5 +1,8 @@
 name: test-minimal-deps
 
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:
@@ -20,11 +23,11 @@ jobs:
     # installed, i.e., fairlearn without extras.
     runs-on: ${{ inputs.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ inputs.python }}
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - run: uv venv --python python .venv-compat
       - run: uv pip install --python .venv-compat . pytest pytest-cov --prerelease disallow
       - name: Verify optional plotting dependencies are absent
@@ -32,7 +35,7 @@ jobs:
       - run: uv run --no-project --python .venv-compat python -m pytest --cov=fairlearn --cov-report=xml test/install
       - name: Retain coverage report
         if: ${{ inputs.codeCovPython == inputs.python }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-line-install-${{ inputs.os }}-${{ inputs.python }}
           path: |

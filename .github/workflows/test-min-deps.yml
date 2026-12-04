@@ -1,5 +1,8 @@
 name: test-all-deps-min
 
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:
@@ -20,11 +23,11 @@ jobs:
     env:
       MPLBACKEND: Agg
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ inputs.python }}
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - run: uv venv --python python .venv-compat
       - run: uv pip install --python .venv-compat . --group tests -r requirements-min.txt
       - name: Verify exact minimum runtime versions
@@ -65,7 +68,7 @@ jobs:
           --cov=fairlearn --cov-report=xml -vl test/
       - name: Retain coverage report
         if: ${{ inputs.codeCovPython == inputs.python }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-line-min-${{ inputs.os }}-${{ inputs.python }}
           path: |

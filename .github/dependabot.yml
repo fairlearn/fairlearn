@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    versioning-strategy: increase-if-necessary
+    allow:
+      - dependency-type: development
+    exclude-paths:
+      - requirements-min.txt
+    ignore:
+      - dependency-name: ruff
+      - dependency-name: setuptools
+    groups:
+      development:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - ty
+          - pandas-stubs
+        update-types:
+          - minor
+          - patch
