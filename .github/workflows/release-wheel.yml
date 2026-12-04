@@ -55,7 +55,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macOS-14]
+        os: [ubuntu-latest, windows-latest, macos-15]
         python-version: ['3.11', '3.12', '3.13', '3.14']
     steps:
     - uses: actions/checkout@v7
@@ -81,7 +81,7 @@ jobs:
         uv pip install --system --python python --prerelease disallow ./fairlearn-*.whl
     - name: Install testing requirements
       run: |
-        uv pip install --system --python python --prerelease disallow pytest pytest-mock pytest-mpl lightgbm -c requirements-dev.txt
+        uv pip install --system --python python --prerelease disallow --group tests
     - name: Verify wheel installation and stable dependencies
       shell: bash
       env:
