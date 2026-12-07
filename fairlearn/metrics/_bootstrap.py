@@ -8,6 +8,7 @@ from functools import reduce
 
 import numpy as np
 import pandas as pd
+from sklearn.utils import check_random_state
 
 from ._annotated_metric_function import AnnotatedMetricFunction
 from ._disaggregated_result import DisaggregatedResult
@@ -26,13 +27,22 @@ def generate_single_bootstrap_sample(
     annotated_functions: dict[str, AnnotatedMetricFunction],
     sensitive_feature_names: list[str],
     control_feature_names: list[str] | None = None,
+    strata: list[np.ndarray] | None = None,
 ) -> DisaggregatedResult:
     """Create a single bootstrapped DisaggregatedResult."""
     assert random_state is not None, "Must specify random_state"
 
-    sampled_data = data.sample(
-        frac=1, replace=True, random_state=random_state, axis=0, ignore_index=True
-    )
+    if strata is None:
+        sampled_data = data.sample(
+            frac=1, replace=True, random_state=random_state, axis=0, ignore_index=True
+        )
+    else:
+        rng = check_random_state(random_state)
+        sampled_indices = np.empty(len(data), dtype=np.intp)
+        for positions in strata:
+            # Keep the stratum of each row fixed while drawing the entire row.
+            sampled_indices[positions] = rng.choice(positions, size=len(positions), replace=True)
+        sampled_data = data.iloc[sampled_indices].reset_index(drop=True)
 
     result = DisaggregatedResult.create(
         data=sampled_data,
@@ -51,6 +61,7 @@ def generate_bootstrap_samples(
     annotated_functions: dict[str, AnnotatedMetricFunction],
     sensitive_feature_names: list[str],
     control_feature_names: list[str] | None = None,
+    bootstrap_stratify: bool = False,
 ) -> list[DisaggregatedResult]:
     """Create a list of bootstrapped DisaggregatedResults.
 
@@ -78,6 +89,14 @@ def generate_bootstrap_samples(
     else:
         raise ValueError(f"Unsupported random_state: {random_state}")
 
+    strata = None
+    if bootstrap_stratify:
+        grouping_names = (control_feature_names or []) + sensitive_feature_names
+        if grouping_names:
+            # Group once since all replicates use the same observed strata.
+            groups = data.groupby(grouping_names, sort=False, observed=True, dropna=False)
+            strata = list(groups.indices.values())
+
     result = []
     for i in range(n_samples):
         nxt = generate_single_bootstrap_sample(
@@ -86,6 +105,7 @@ def generate_bootstrap_samples(
             annotated_functions=annotated_functions,
             sensitive_feature_names=sensitive_feature_names,
             control_feature_names=control_feature_names,
+            strata=strata,
         )
         result.append(nxt)
 
