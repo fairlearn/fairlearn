@@ -12,16 +12,24 @@ New features
 Bug fixes
 ---------
 
+* Restored postprocessing compatibility with the declared Narwhals 1.14.0
+  minimum by using its stable dataframe-construction API.
+
+* :class:`~fairlearn.metrics.MetricFrame` raises a clear :code:`ValueError`
+  for an empty dataset instead of a numpy
+  :code:`need at least one array to stack` error.
+  :pr:`1822` by :user:`Dongze Li <lidongze1002>`.
+
 * Reduction constraint bases and :class:`~fairlearn.reductions.ExponentiatedGradient`
   use :code:`Series.loc` when adding new entries instead of scalar-only
   :code:`Series.at`, and boolean basis flags are initialized with boolean dtype.
   This avoids pandas 3.1 deprecation warnings without suppressing warnings:
   :pr:`1801` by :user:`nawaaaaaAaar`.
-* :class:`~fairlearn.preprocessing.CorrelationRemover` now raises a
-  :code:`ValueError` if :code:`alpha` is not a number between 0 and 1.
-  Previously, values outside this range were accepted and extrapolated
-  instead of blending, so that e.g. :code:`alpha=-1` increased the
-  correlation with the sensitive features: :pr:`1805` by
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` with :code:`tol` no
+  longer excludes thresholds whose constraint values are exactly :code:`tol`
+  apart because of floating point error, and now raises a :code:`ValueError`
+  if :code:`tol` is not :code:`None` or a non-negative number. Relaxed-constraint
+  plots place the legend below the axes instead of covering the curves: :pr:`1794` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
 * The mitigation techniques in :mod:`fairlearn.reductions`,
@@ -32,7 +40,7 @@ Bug fixes
   constraints: :pr:`1792` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
-* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and 
+* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and
   :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` correctly passthrough
   target :code:`y`, respec., sensitive features :code:`A` passed to :code:`.fit` if
   :attr:`y_transform`, respec. :attr:`sf_transform`, is :code:`None`. They also
@@ -95,9 +103,20 @@ Bug fixes
   during :code:`fit`. Previously every row of such a group was silently predicted as 0:
   :pr:`1743` by :user:`Raashish Aggarwal <raashish1601>`.
 
+* :class:`~fairlearn.preprocessing.CorrelationRemover` now raises a
+  :code:`ValueError` if :code:`alpha` is not a number between 0 and 1.
+  Previously, values outside this range were accepted and extrapolated
+  instead of blending, so that e.g. :code:`alpha=-1` increased the
+  correlation with the sensitive features: :pr:`1805` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 
+* Added a gallery example that reproduces the toy experiment from
+  Zhang et al. (2018) with
+  :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`: :pr:`1833` by
+  :user:`quinnarnold <quinnarnold>`.
 * Corrected the default :code:`pos_label` descriptions for
   :func:`~fairlearn.metrics.true_positive_rate`, :func:`~fairlearn.metrics.true_negative_rate`,
   :func:`~fairlearn.metrics.false_positive_rate`, and :func:`~fairlearn.metrics.false_negative_rate`:
@@ -117,9 +136,18 @@ Documentation
   documenting the v0.11.0 :code:`scikit-learn` compatibility overhaul and the
   new :code:`classes_` attribute: :pr:`1767` by
   :user:`Peace Amhanesi <amhanesipeace>`.
+* Documented the parameters and return values of :code:`gamma`, :code:`bound`,
+  :code:`project_lambda`, and :code:`signed_weights` on
+  :class:`~fairlearn.reductions.Moment`: :pr:`1751` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
 Other improvements
 ------------------
+
+* Standardized development environments on :code:`uv sync` and :code:`uv run`,
+  with tests, docs, and tooling dependency groups and a committed development
+  lockfile. Minimum, latest, minimal-installation, and nightly compatibility
+  tests continue to resolve dependencies independently.
 
 * Added validation and documentation requiring scalar, non-floating entries for
   :class:`~fairlearn.metrics.MetricFrame` sensitive and control features:
@@ -129,3 +157,20 @@ Other improvements
   with abstract :code:`evaluate`, :code:`train_step`, :code:`get_optimizer` and
   :code:`get_model` methods: :pr:`1775` by
   :user:`Venius24 <Venius24>`.
+
+* Moved the macOS jobs in the GitHub workflows from the retired :code:`macOS-14`
+  runner to :code:`macos-15`: :pr:`1811` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
+* Sped up :class:`~fairlearn.reductions.BoundedGroupLoss` and
+  :class:`~fairlearn.reductions.MeanLoss` in
+  :class:`~fairlearn.reductions.ExponentiatedGradient` and
+  :class:`~fairlearn.reductions.GridSearch` by computing the signed weights
+  with :code:`Series.map` instead of a row-wise :code:`DataFrame.apply`:
+  :pr:`1814` by :user:`Furqan Khan <furqan-khan07>`.
+
+* Augmented :class:`~fairlearn.reductions.ExponentiatedGradient` smoke and
+  consistency tests to independently verify disparity and error using
+  :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
+  self-validation, and added a fixed-seed randomized :code:`predict`
+  convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
