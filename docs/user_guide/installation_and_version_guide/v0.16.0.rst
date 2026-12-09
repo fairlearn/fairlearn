@@ -46,7 +46,7 @@ Bug fixes
   constraints: :pr:`1792` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
-* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and 
+* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and
   :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` correctly passthrough
   target :code:`y`, respec., sensitive features :code:`A` passed to :code:`.fit` if
   :attr:`y_transform`, respec. :attr:`sf_transform`, is :code:`None`. They also
@@ -112,6 +112,10 @@ Bug fixes
 Documentation
 -------------
 
+* Added a gallery example that reproduces the toy experiment from
+  Zhang et al. (2018) with
+  :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`: :pr:`1833` by
+  :user:`quinnarnold <quinnarnold>`.
 * Corrected the default :code:`pos_label` descriptions for
   :func:`~fairlearn.metrics.true_positive_rate`, :func:`~fairlearn.metrics.true_negative_rate`,
   :func:`~fairlearn.metrics.false_positive_rate`, and :func:`~fairlearn.metrics.false_negative_rate`:
@@ -163,3 +167,9 @@ Other improvements
   :class:`~fairlearn.reductions.GridSearch` by computing the signed weights
   with :code:`Series.map` instead of a row-wise :code:`DataFrame.apply`:
   :pr:`1814` by :user:`Furqan Khan <furqan-khan07>`.
+
+* Augmented :class:`~fairlearn.reductions.ExponentiatedGradient` smoke and
+  consistency tests to independently verify disparity and error using
+  :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
+  self-validation, and added a fixed-seed randomized :code:`predict`
+  convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
