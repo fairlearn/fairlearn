@@ -28,7 +28,8 @@ Bug fixes
 * :class:`~fairlearn.postprocessing.ThresholdOptimizer` now raises a
   :code:`ValueError` if :code:`grid_size` is not a positive integer or
   :code:`predict_method` is not one of the supported values. Previously,
-  :code:`grid_size=0` silently produced a model that predicts the negative
+  :code:`grid_size=0` was accepted and left a single grid point, so that with
+  :code:`constraints="demographic_parity"` the model predicted the negative
   class for everyone: :pr:`1806` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 

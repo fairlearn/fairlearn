@@ -294,8 +294,9 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         ValueError
             If `estimator` is `None`, if `constraints` or `objective` is not
             supported, if `tol` is not `None` or a non-negative number, if `tol` is
-            set together with ``constraints="equalized_odds"``, or if
-            `control_features` is passed in `kwargs`.
+            set together with ``constraints="equalized_odds"``, if `grid_size` is
+            not a positive integer, if `predict_method` is not one of the supported
+            values, or if `control_features` is passed in `kwargs`.
         """
         if self.estimator is None:
             raise ValueError(BASE_ESTIMATOR_NONE_ERROR_MESSAGE)
@@ -333,7 +334,7 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             # grid_size=0 used to silently produce a grid with only the point 0
             raise ValueError(f"grid_size must be a positive integer, got {self.grid_size!r}.")
 
-        if self.predict_method not in _PREDICT_METHODS:
+        if not isinstance(self.predict_method, str) or self.predict_method not in _PREDICT_METHODS:
             raise ValueError(
                 f"predict_method must be one of {list(_PREDICT_METHODS)}, "
                 f"got {self.predict_method!r}."

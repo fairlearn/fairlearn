@@ -101,7 +101,9 @@ def test_valid_grid_size(grid_size):
     ).fit(X_ex, labels_ex, sensitive_features=sensitive_features_ex1)
 
 
-@pytest.mark.parametrize("predict_method", ["predict_probability", "", None])
+@pytest.mark.parametrize(
+    "predict_method", ["predict_probability", "", None, np.array(["predict"])]
+)
 def test_invalid_predict_method(predict_method):
     with pytest.raises(ValueError, match="predict_method must be one of"):
         ThresholdOptimizer(
