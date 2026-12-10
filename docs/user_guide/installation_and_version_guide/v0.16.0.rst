@@ -161,3 +161,9 @@ Other improvements
   :class:`~fairlearn.reductions.GridSearch` by computing the signed weights
   with :code:`Series.map` instead of a row-wise :code:`DataFrame.apply`:
   :pr:`1814` by :user:`Furqan Khan <furqan-khan07>`.
+
+* Augmented :class:`~fairlearn.reductions.ExponentiatedGradient` smoke and
+  consistency tests to independently verify disparity and error using
+  :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
+  self-validation, and added a fixed-seed randomized :code:`predict`
+  convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
