@@ -52,7 +52,7 @@ def test_constraints_reused_across_multiple_fits():
 
 def _make_expgrad(**kwargs):
     return ExponentiatedGradient(
-        LogisticRegression(solver="liblinear", random_state=42),
+        LogisticRegression(random_state=42),
         constraints=DemographicParity(),
         max_iter=5,
         **kwargs,
