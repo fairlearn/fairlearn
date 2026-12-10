@@ -157,7 +157,10 @@ Other improvements
   a :code:`ValueError` with a clear message when :code:`sensitive_features` or
   :code:`control_features` contain non-scalar entries such as lists, sets or
   dictionaries. Previously, these failed later with errors like
-  :code:`TypeError: unhashable type`: :pr:`1810` by
+  :code:`TypeError: unhashable type`. This includes a :class:`pandas.Series`
+  of tuples, which :class:`~fairlearn.postprocessing.ThresholdOptimizer` used
+  to accept as group labels; pass the features as a
+  :class:`pandas.DataFrame` or a list of tuples instead: :pr:`1810` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
 * Moved the macOS jobs in the GitHub workflows from the retired :code:`macOS-14`

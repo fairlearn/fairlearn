@@ -194,10 +194,10 @@ def test_validate_and_reformat_input_non_scalar_feature_values(features, type_na
 @pytest.mark.parametrize(
     "features",
     [
-        [(1, "a"), (2, "b")] * 4,
-        np.asarray([[1, 2], [3, 4]] * 4),
-        pd.DataFrame({"f1": [1, 2] * 4, "f2": ["a", "b"] * 4}),
-        [0.5, 1.5] * 4,
+        [(1, "a"), (1, "b"), (2, "a"), (2, "b")] * 2,
+        np.asarray([[1, 3], [1, 4], [2, 3], [2, 4]] * 2),
+        pd.DataFrame({"f1": [1, 1, 2, 2] * 2, "f2": ["a", "b"] * 4}),
+        [0.5, 1.5, 2.5, 3.5] * 2,
     ],
     ids=["list of tuples", "2d ndarray", "dataframe", "floats"],
 )
@@ -206,7 +206,8 @@ def test_validate_and_reformat_input_accepts_scalar_feature_values(features):
     y = np.asarray([0, 1] * 4)
 
     _, _, sf, _ = iv._validate_and_reformat_input(X=X, y=y, sensitive_features=features)
-    assert sf.nunique() == 2
+    # every combination of the columns is its own group
+    assert sf.nunique() == 4
 
 
 @pytest.mark.parametrize(
