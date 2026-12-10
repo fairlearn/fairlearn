@@ -103,6 +103,13 @@ Bug fixes
   during :code:`fit`. Previously every row of such a group was silently predicted as 0:
   :pr:`1743` by :user:`Raashish Aggarwal <raashish1601>`.
 
+* :class:`~fairlearn.preprocessing.CorrelationRemover` now raises a
+  :code:`ValueError` if :code:`alpha` is not a number between 0 and 1.
+  Previously, values outside this range were accepted and extrapolated
+  instead of blending, so that e.g. :code:`alpha=-1` increased the
+  correlation with the sensitive features: :pr:`1805` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 
