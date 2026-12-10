@@ -73,14 +73,12 @@ ct = make_column_transformer(
 # %%
 # Now, we can use :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`
 # to train on the
-# UCI Adult dataset. As our predictor and adversary models, we use for
-# simplicity the default constructors for fully connected neural
-# networks with sigmoid activations implemented in Fairlearn. We initialize
-# neural network constructors
-# by passing a list :math:`h_1, h_2, \dots` that indicate the number of nodes
-# :math:`h_i` per hidden layer :math:`i`. You can also put strings in this list
-# to indicate certain activation functions, or just pass an initialized
-# activation function directly.
+# UCI Adult dataset. As our predictor and adversary models, we use small
+# fully connected PyTorch networks with one hidden layer each. Both end in a
+# sigmoid, because the target and the sensitive feature are binary and the
+# losses expect probabilities. The predictor's input size is the number of
+# features coming out of the above ColumnTransformer, and the adversary's input
+# is the predictor's single output.
 #
 # The specific fairness
 # objective that we choose for this example is demographic parity, so we also
@@ -90,12 +88,28 @@ ct = make_column_transformer(
 # after every epoch, and optionally after how many seconds to show a progress
 # update:
 
+import torch
+
 from fairlearn.adversarial import AdversarialFairnessClassifier
+
+torch.manual_seed(0)
+predictor_model = torch.nn.Sequential(
+    torch.nn.Linear(in_features=104, out_features=50),
+    torch.nn.LeakyReLU(),
+    torch.nn.Linear(50, 1),
+    torch.nn.Sigmoid(),
+)
+adversary_model = torch.nn.Sequential(
+    torch.nn.Linear(1, 3),
+    torch.nn.LeakyReLU(),
+    torch.nn.Linear(3, 1),
+    torch.nn.Sigmoid(),
+)
 
 mitigator = AdversarialFairnessClassifier(
     backend="torch",
-    predictor_model=[50, "leaky_relu"],
-    adversary_model=[3, "leaky_relu"],
+    predictor_model=predictor_model,
+    adversary_model=adversary_model,
     batch_size=2**8,
     progress_updates=0.5,
     random_state=123,
@@ -140,7 +154,7 @@ print(mf.by_group)
 
 # %%
 # The above statistics tell us that the accuracy of our model is quite good,
-# 90% for females and 72% for males. However, the selection rates differ, so there
+# 92% for females and 81% for males. However, the selection rates differ, so there
 # is a large demographic disparity here. When using adversarial fairness
 # out-of-the-box, users may not yield such
 # good training results after the first attempt. In general, training

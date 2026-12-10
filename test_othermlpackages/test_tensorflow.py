@@ -3,7 +3,7 @@
 
 import pytest
 from keras.src.layers import Dense, Input
-from keras.src.models import Model
+from keras.src.models import Model, Sequential
 from keras.utils import set_random_seed
 from keras.wrappers import SKLearnClassifier
 
@@ -66,11 +66,22 @@ def test_thresholdoptimizer_classification():
     ptc.run_thresholdoptimizer_classification(estimator)
 
 
+def mlp(n_in, n_hidden):
+    """One hidden layer network with a sigmoid output for binary data."""
+    return Sequential(
+        [
+            Input(shape=(n_in,)),
+            Dense(n_hidden, activation="relu"),
+            Dense(1, activation="sigmoid"),
+        ]
+    )
+
+
 def test_adversarial_classification():
     mitigator = AdversarialFairnessClassifier(
         backend="tensorflow",
-        predictor_model=[50, "relu"],
-        adversary_model=[3, "relu"],
+        predictor_model=mlp(30, 50),
+        adversary_model=mlp(1, 3),
         random_state=123,
     )
 
