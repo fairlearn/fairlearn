@@ -62,6 +62,8 @@ def test_linear_dependence_dataframe(constructor) -> None:
         (0.0, np.array([[2, 3], [5, 6], [8, 9]])),
         (0.5, np.array([[3.5, 4.5], [5, 6], [6.5, 7.5]])),
         (1.0, np.array([[5, 6], [5, 6], [5, 6]])),
+        (False, np.array([[2, 3], [5, 6], [8, 9]])),
+        (True, np.array([[5, 6], [5, 6], [5, 6]])),
     ],
 )
 def test_correlation_remover_handles_alpha(alpha, expected_result) -> None:
@@ -71,7 +73,7 @@ def test_correlation_remover_handles_alpha(alpha, expected_result) -> None:
     np.testing.assert_array_almost_equal(expected_result, X_tfm)
 
 
-@pytest.mark.parametrize("alpha", [-0.5, 1.5, np.nan, "1", None, True])
+@pytest.mark.parametrize("alpha", [-0.5, 1.5, np.nan, "1", None])
 def test_correlation_remover_rejects_invalid_alpha(alpha) -> None:
     X = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
 

@@ -118,10 +118,9 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
 
     def _validate_alpha(self):
         # Values outside [0, 1] extrapolate instead of blending, e.g. alpha=-1
-        # strengthens the correlation with the sensitive features
-        if isinstance(self.alpha, bool) or not isinstance(self.alpha, Real):
-            raise ValueError(f"alpha must be a number between 0 and 1, got {self.alpha!r}.")
-        if not 0 <= self.alpha <= 1:
+        # strengthens the correlation with the sensitive features. A bool is accepted:
+        # False means no filtering and True means full filtering.
+        if not isinstance(self.alpha, Real) or not 0 <= self.alpha <= 1:
             raise ValueError(f"alpha must be a number between 0 and 1, got {self.alpha!r}.")
 
     def fit(self, X, y=None):
