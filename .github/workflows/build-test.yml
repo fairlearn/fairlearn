@@ -1,5 +1,8 @@
 name: build-test
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -75,11 +78,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           python-version: "3.13"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: coverage-line-*
           path: coverage-data
@@ -90,7 +93,7 @@ jobs:
           --os ubuntu-latest windows-latest macos-15
           --python 3.13 --min-python 3.11
           --other-ml lightgbm xgboost tensorflow pytorch
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-combined-line
           path: |
@@ -101,7 +104,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
       - name: Upload complete line coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           files: ./coverage.xml
           disable_search: true
