@@ -167,3 +167,7 @@ Other improvements
   :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
   self-validation, and added a fixed-seed randomized :code:`predict`
   convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
+* Added a nightly workflow that runs the test suite of the latest release on
+  PyPI against the newest versions of its dependencies, so that breakages in
+  the released version are caught early: :pr:`1809` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
