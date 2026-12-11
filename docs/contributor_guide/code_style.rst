@@ -47,7 +47,7 @@ If you are introducing new estimators to the Fairlearn, you must ensure the
 estimator is fully compatible with scikit-learn
 (defined `here <https://scikit-learn.org/stable/developers/develop.html>`_).
 For more resources on how to develop scikit-learn estimators, review this
-`post <https://tamaraatanasoska.github.io/learning/2025/01/15/week-2-2024.html>`_
+`post <https://tamaraatanasoska.github.io/learning/week-2-2024/>`_
 by one of the Fairlearn maintainers.
 
 The Fairlearn team is in the process of swapping out the ``pandas`` library for
