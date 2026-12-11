@@ -94,3 +94,29 @@ def test_selection_rate_non_numeric():
     result = metrics.selection_rate(y_true, y_pred, pos_label=b)
 
     assert result == 0.375
+
+
+@pytest.mark.parametrize(
+    "weight",
+    (
+        [1, -1, 1, 1],  # negative weight can push the rate outside [0, 1]
+        [1, float("nan"), 1, 1],
+        [1, float("inf"), 1, 1],
+        [0, 0, 0, 0],
+        [1, 1],  # length mismatch with y_pred
+    ),
+)
+def test_selection_rate_invalid_sample_weight(weight):
+    with pytest.raises(ValueError, match="sample_weight|Sample weights|inconsistent"):
+        metrics.selection_rate([0, 0, 0, 0], [1, 0, 1, 0], sample_weight=weight)
+
+
+def test_demographic_parity_difference_invalid_sample_weight():
+    # Derived metrics must not silently return 0.0 for NaN weights.
+    with pytest.raises(ValueError, match="sample_weight"):
+        metrics.demographic_parity_difference(
+            [0, 1, 0, 1],
+            [1, 0, 1, 0],
+            sensitive_features=["a", "a", "b", "b"],
+            sample_weight=[1, float("nan"), 1, 1],
+        )

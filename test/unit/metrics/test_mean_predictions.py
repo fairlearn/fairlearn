@@ -1,6 +1,8 @@
 # Copyright (c) Microsoft Corporation and Fairlearn contributors.
 # Licensed under the MIT License.
 
+import pytest
+
 import fairlearn.metrics as metrics
 
 
@@ -40,3 +42,18 @@ def test_mean_prediction_weighted_single():
     result = metrics.mean_prediction(y_true, y_pred, weight)
 
     assert result == 42
+
+
+@pytest.mark.parametrize(
+    "weight",
+    (
+        [-1, 2],
+        [float("nan"), 1],
+        [float("inf"), 1],
+        [0, 0],
+        [1],
+    ),
+)
+def test_mean_prediction_invalid_sample_weight(weight):
+    with pytest.raises(ValueError, match="sample_weight|Sample weights|inconsistent"):
+        metrics.mean_prediction(None, [1, 2], sample_weight=weight)
