@@ -85,42 +85,9 @@ class fake_torch:
             def __call__(self, X):
                 return self.forward(X)
 
-            def apply(self, weights):
-                self.w = weights
-
         BCELoss = type("BCELoss", (BCE,), {})
         CrossEntropyLoss = type("CrossEntropyLoss", (CCE,), {})
         MSELoss = type("MSELoss", (MSE,), {})
-
-        class Linear:  # noqa: D106
-            def __init__(self, a, b):
-                self.a = a
-                self.b = b
-
-        def ReLU():
-            return type("ReLU", (), {"__call__": lambda x: np.max(x, 0)})  # noqa: E731
-
-        def LeakyReLU():
-            return type("LeakyReLU", (), {"__call__": lambda x: np.max(x, 0.1 * x)})
-
-        Sigmoid = lambda: type("Sigmoid", (), {"__call__": lambda x: x})  # noqa: E731
-        Softmax = lambda: type("Softmax", (), {"__call__": lambda x: x})  # noqa: E731
-
-        def Tanh():
-            return type("Tanh", (), {"__call__": lambda x: x})
-
-        def GELU():
-            return type("GELU", (), {"__call__": lambda x: x})
-
-        def ELU():
-            return type("ELU", (), {"__call__": lambda x: x})
-
-        def SELU():
-            return type("SELU", (), {"__call__": lambda x: x})
-
-        class ModuleList:  # noqa: D106
-            def __init__(self, layers):
-                self.layers = layers
 
     class optim:
         """Mock of torch.optim."""
@@ -157,36 +124,6 @@ class fake_torch:
 
 class fake_keras:
     """Mock of tf.keras."""
-
-    class activations:  # noqa: D106
-        def deserialize(item):
-            # Mirror keras.activations.deserialize: recognized lowercase
-            # activation identifiers resolve to a callable, while
-            # unrecognized strings (such as capitalized names) are returned
-            # unchanged, exactly as real keras does. This ensures the engine
-            # must lower-case activation strings before deserializing them.
-            known = {
-                "sigmoid",
-                "softmax",
-                "relu",
-                "leaky_relu",
-                "tanh",
-                "gelu",
-                "elu",
-                "selu",
-            }
-            if item in known:
-                return type(item, (), {"__call__": lambda x: x})
-            return item
-
-    class layers:  # noqa: D106
-        class Dense:  # noqa: D106
-            def __init__(self, units, kernel_initializer, bias_initializer):
-                self.b = units
-
-    class initializers:  # noqa: D106
-        class GlorotNormal:  # noqa: D106
-            pass
 
     Model = type("Model", (model_class,), {})
 
@@ -296,9 +233,6 @@ class RemoveAll(BackendEngine):
         pass
 
     def get_loss(self, Y, choice, data_name):  # noqa: D102
-        pass
-
-    def get_model(self, list_nodes):  # noqa: D102
         pass
 
 

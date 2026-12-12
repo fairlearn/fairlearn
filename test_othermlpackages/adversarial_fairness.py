@@ -21,6 +21,16 @@ schedulers = []
 step = 1
 
 
+def mlp(n_in, n_hidden):
+    """One hidden layer network with a sigmoid output for binary data."""
+    return torch.nn.Sequential(
+        torch.nn.Linear(n_in, n_hidden),
+        torch.nn.LeakyReLU(),
+        torch.nn.Linear(n_hidden, 1),
+        torch.nn.Sigmoid(),
+    )
+
+
 def test_examples():
     # EXAMPLE 1
     # This dataset is bundled with scikit-learn and does not require network access.
@@ -62,8 +72,8 @@ def test_examples():
 
     mitigator = AdversarialFairnessClassifier(
         backend="torch",
-        predictor_model=[50, "leaky_relu"],
-        adversary_model=[3, "leaky_relu"],
+        predictor_model=mlp(X_prep_train.shape[1], 50),
+        adversary_model=mlp(1, 3),
         batch_size=2**8,
         progress_updates=0.5,
         random_state=123,
@@ -140,7 +150,7 @@ def test_examples():
 
     mitigator = AdversarialFairnessClassifier(
         predictor_model=predictor_model,
-        adversary_model=[3, "leaky_relu"],
+        adversary_model=mlp(1, 3),
         predictor_optimizer=optimizer_constructor,
         adversary_optimizer=optimizer_constructor,
         epochs=10,
@@ -172,8 +182,8 @@ def test_examples():
                 "classifier",
                 AdversarialFairnessClassifier(
                     backend="torch",
-                    predictor_model=[50, "leaky_relu"],
-                    adversary_model=[3, "leaky_relu"],
+                    predictor_model=mlp(X_prep_train.shape[1], 50),
+                    adversary_model=mlp(1, 3),
                     batch_size=2**8,
                     random_state=123,
                 ),

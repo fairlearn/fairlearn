@@ -9,6 +9,17 @@ v0.16.0
 New features
 ------------
 
+Breaking changes
+----------------
+
+* :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` and
+  :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` no longer accept a
+  list (such as :code:`[50, "relu"]`) as :code:`predictor_model` or
+  :code:`adversary_model` and now raise a :code:`ValueError`; pass a
+  :code:`torch.nn.Module` or :code:`keras.Model` instead. The :code:`get_model`
+  method of :code:`BackendEngine` is removed:
+  :pr:`1835` by :user:`Rayen Zouaghi <zouaghi-rayen>`.
+
 Bug fixes
 ---------
 
