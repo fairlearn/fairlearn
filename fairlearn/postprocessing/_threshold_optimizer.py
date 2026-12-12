@@ -167,10 +167,18 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         If True, then allow flipping the decision if it improves the resulting
 
     prefit : bool, default=False
-        If True, avoid refitting the given estimator. Note that when used with
-        :func:`sklearn.model_selection.cross_val_score`,
-        :class:`sklearn.model_selection.GridSearchCV`, this will result in an
-        error. In that case, please use ``prefit=False``.
+        If True, the given estimator is assumed to be already trained and is
+        used as is, i.e., it is not refitted in :meth:`fit`. If False, a clone
+        of the given estimator is fitted in :meth:`fit`. With ``prefit=True``
+        a warning is raised if :func:`sklearn.utils.validation.check_is_fitted`
+        cannot confirm that the estimator is fitted. This can be ignored if
+        the estimator is known to be fitted, which is common for estimators
+        that have a ``fit`` method but do not set fitted attributes (ending in
+        an underscore) the way scikit-learn estimators do. Note that when used
+        with :func:`sklearn.model_selection.cross_val_score` or
+        :class:`sklearn.model_selection.GridSearchCV`, the estimator is cloned
+        and its fitted state is lost, so ``prefit=False`` should be used in
+        that case.
 
     predict_method : {'auto', 'predict_proba', 'decision_function', 'predict'\
             }, default='auto'
@@ -370,6 +378,25 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         )
         return self
 
+    def _create_interpolated_thresholder(self, interpolation_dict):
+        """Wrap ``estimator_`` and the interpolations in an :class:`InterpolatedThresholder`.
+
+        :meth:`fit` has already dealt with the fitted state of the estimator.
+        The state of the thresholder is therefore set directly instead of
+        calling its ``fit``, which would warn about the estimator a second
+        time. That warning would also mention ``prefit=True`` and a class that
+        the user never created, even if the user passed ``prefit=False``.
+        """
+        thresholder = InterpolatedThresholder(
+            self.estimator_,
+            interpolation_dict,
+            prefit=True,
+            predict_method=self._predict_method,
+        )
+        thresholder.estimator_ = self.estimator_
+        thresholder._predict_method = self._predict_method
+        return thresholder
+
     def predict(self, X, *, sensitive_features, random_state=None):
         """Predict label for each sample in X while taking into account sensitive features.
 
@@ -547,12 +574,7 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
                 operation1=best_interpolation.operation1,
             )
 
-        return InterpolatedThresholder(
-            self.estimator_,
-            interpolation_dict,
-            prefit=True,
-            predict_method=self._predict_method,
-        ).fit(None, None)
+        return self._create_interpolated_thresholder(interpolation_dict)
 
     def _threshold_optimization_for_equalized_odds(self, sensitive_features, labels, scores):
         """Calculate the ROC curve of every sensitive feature value at different thresholds.
@@ -671,12 +693,7 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         )
         logger.debug(OUTPUT_SEPARATOR)
 
-        return InterpolatedThresholder(
-            self.estimator_,
-            interpolation_dict,
-            prefit=True,
-            predict_method=self._predict_method,
-        ).fit(None, None)
+        return self._create_interpolated_thresholder(interpolation_dict)
 
 
 def _reformat_and_group_data(sensitive_features, labels, scores, sensitive_feature_names=None):

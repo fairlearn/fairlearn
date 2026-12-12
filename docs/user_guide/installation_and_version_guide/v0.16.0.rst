@@ -12,6 +12,15 @@ New features
 Bug fixes
 ---------
 
+* The warning that :class:`~fairlearn.postprocessing.ThresholdOptimizer` raises with
+  :code:`prefit=True` when :code:`check_is_fitted` cannot confirm that the base
+  estimator is fitted now explains what :code:`prefit` is and says when it can be
+  ignored and when to fit the estimator or use :code:`prefit=False`.
+  :class:`~fairlearn.postprocessing.ThresholdOptimizer` also no longer raises this
+  warning a second time from its internal
+  :code:`InterpolatedThresholder`, including when the user passed
+  :code:`prefit=False`: :pr:`1837` by :user:`Beehtrix`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
