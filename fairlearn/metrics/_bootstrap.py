@@ -99,7 +99,8 @@ def _calc_series_quantiles(*, quantiles: list[float], samples: list[pd.Series]) 
         assert all(s.index == samples[0].index), "Sanity check shape of bootstrap sample"
 
     try:
-        result_np = np.quantile(samples, q=quantiles, axis=0)
+        # Omit undefined samples per metric, leaving all-NaN metrics undefined.
+        result_np = pd.DataFrame(samples).quantile(q=quantiles).to_numpy()
     except ValueError as ve:
         raise ValueError(BOOTSTRAP_QUANTILE_ERROR) from ve
     result = []

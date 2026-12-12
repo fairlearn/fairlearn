@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import sklearn.metrics as skm
 
-from fairlearn.metrics import MetricFrame, count
+from fairlearn.metrics import MetricFrame, count, selection_rate
 
 from .data_for_test import g_1, g_2, y_p, y_t
 
@@ -233,6 +233,37 @@ class TestGroupExtremes:
 
 
 class TestGroupComparisons:
+    def test_ratio_ci_with_undefined_samples(self):
+        # Resamples with no positive predictions have a selection rate ratio of 0/0.
+        kwargs = {
+            "metrics": selection_rate,
+            "y_true": [1, 0, 1, 1, 0, 0],
+            "y_pred": [0, 0, 1, 1, 0, 0],
+            "sensitive_features": [0, 0, 0, 1, 1, 1],
+            "n_boot": N_BOOTSTRAP,
+            "ci_quantiles": QUANTILES,
+            "random_state": 42,
+        }
+
+        frame = MetricFrame(**kwargs)
+        controlled = MetricFrame(**kwargs, control_features=["all"] * 6)
+
+        expected = [q.loc["all"] for q in controlled.ratio_ci()]
+        assert np.isfinite(expected).all()
+        assert frame.ratio_ci() == pytest.approx(expected)
+
+    def test_ratio_ci_with_only_undefined_samples(self):
+        frame = MetricFrame(
+            metrics=selection_rate,
+            y_true=[1, 0, 1, 0],
+            y_pred=[0, 0, 0, 0],
+            sensitive_features=[0, 0, 1, 1],
+            n_boot=5,
+            ci_quantiles=QUANTILES,
+            random_state=42,
+        )
+        assert np.isnan(frame.ratio_ci()).all()
+
     def _get_comparators(self, mf: MetricFrame, comparator: str, method: str):
         if comparator == "difference":
             actual = mf.difference_ci(method=method)
