@@ -95,6 +95,13 @@ API Docs
    CorrelationRemover
    PrototypeRepresentationLearner
 
+.. autosummary::
+   :nosignatures:
+   :toctree: generated/
+   :template: function.rst
+
+   select_uncertain_samples
+
 :py:mod:`fairlearn.reductions`
 ==============================
 

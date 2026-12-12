@@ -9,6 +9,13 @@ v0.16.0
 New features
 ------------
 
+* Added :func:`~fairlearn.preprocessing.select_uncertain_samples`, which selects the
+  training samples whose sensitive feature is hard to predict from the other features.
+  Training on them reduces the model's reliance on the sensitive feature; the band
+  width :code:`beta` controls the fairness-accuracy trade-off and :code:`constraint`
+  targets demographic parity, equal opportunity or equalized odds:
+  :pr:`#1843` by :user:`Patrik Kenfack <patrikken>`.
+
 Bug fixes
 ---------
 
