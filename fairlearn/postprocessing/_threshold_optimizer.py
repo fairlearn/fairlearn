@@ -422,9 +422,9 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
     ) -> InterpolatedThresholder:
         """Calculate the objective value across all values of constraints.
 
-        These calculations are made at different thresholds over the scores. Subsequently weighs
-        each sensitive feature value's objective by the
-        frequency of the sensitive feature value in the data. The maximum objective point is the
+        These calculations are made at different thresholds over the scores. Subsequently sums
+        each sensitive feature value's contribution to the objective on the whole dataset.
+        The maximum objective point is the
         selected solution, which is recreated by interpolating between two points on the convex
         hull of all solutions. Each sensitive feature value has its own predictor in the resulting
         postprocessed predictor, which requires the sensitive feature value as an input.
@@ -446,22 +446,19 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         InterpolatedThresholder
             the postprocessed predictor.
         """
-        n = len(labels)
         self._tradeoff_curve = {}
         self._x_grid = np.linspace(0, 1, self.grid_size + 1)
-        overall_tradeoff_curve = 0 * self._x_grid
 
         data_grouped_by_sensitive_feature = _reformat_and_group_data(
             sensitive_features, labels, scores
         )
+        n_positive = sum(group[LABEL_KEY].sum() for _, group in data_grouped_by_sensitive_feature)
+        overall_counts = (len(labels), n_positive, len(labels) - n_positive)
 
-        sensitive_feature_proportions = {}
+        # Each group's additive contribution to the objective on the whole dataset.
+        objective_contributions = {}
 
         for sensitive_feature_value, group in data_grouped_by_sensitive_feature:
-            # Determine probability of current sensitive feature group based on data.
-            p_sensitive_feature_value = len(group) / n
-            sensitive_feature_proportions[sensitive_feature_value] = p_sensitive_feature_value
-
             metrics_curve_convex_hull = _tradeoff_curve(
                 group,
                 sensitive_feature_value,
@@ -473,6 +470,14 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             self._tradeoff_curve[sensitive_feature_value] = _interpolate_curve(
                 metrics_curve_convex_hull, "x", "y", "operation", self._x_grid
             )
+            group_positive = group[LABEL_KEY].sum()
+            objective_contributions[sensitive_feature_value] = _objective_contribution(
+                self._tradeoff_curve[sensitive_feature_value],
+                x_metric=self.x_metric_,
+                objective=self.y_metric_,
+                group_counts=(len(group), group_positive, len(group) - group_positive),
+                overall_counts=overall_counts,
+            )
 
             logger.debug(OUTPUT_SEPARATOR)
             logger.debug("Processing %s", str(sensitive_feature_value))
@@ -483,13 +488,9 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             logger.debug(metrics_curve_convex_hull)
 
         if not self.tol:
-            overall_tradeoff_curve = pd.concat(
-                [
-                    p * self._tradeoff_curve[value]["y"]
-                    for value, p in sensitive_feature_proportions.items()
-                ],
-                axis=1,
-            ).sum(axis=1)
+            overall_tradeoff_curve = pd.Series(
+                np.sum(list(objective_contributions.values()), axis=0)
+            )
 
             self._overall_tradeoff_curve = pd.DataFrame(
                 {"x": self._x_grid, "y": overall_tradeoff_curve}
@@ -499,11 +500,9 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             # sensitive feature value is identical by design.
             i_best = overall_tradeoff_curve.idxmax()
             self._x_best = self._x_grid[i_best]
-            self._x_best_per_group = dict.fromkeys(
-                sensitive_feature_proportions.keys(), self._x_best
-            )
+            self._x_best_per_group = dict.fromkeys(objective_contributions.keys(), self._x_best)
             self._y_best = overall_tradeoff_curve[i_best]
-            optimal_indices = [i_best] * len(sensitive_feature_proportions)
+            optimal_indices = [i_best] * len(objective_contributions)
 
             logger.debug(OUTPUT_SEPARATOR)
             logger.debug("From tradeoff curves")
@@ -518,8 +517,11 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
 
         else:
             optimal_indices, self._y_best = maximize_objective_with_tolerance(
-                dataframes=list(self._tradeoff_curve.values()),
-                weights=sensitive_feature_proportions.values(),
+                dataframes=[
+                    pd.DataFrame({"x": self._x_grid, "y": contribution})
+                    for contribution in objective_contributions.values()
+                ],
+                weights=[1.0] * len(objective_contributions),
                 tol=self.tol,
             )
 
@@ -677,6 +679,58 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             prefit=True,
             predict_method=self._predict_method,
         ).fit(None, None)
+
+
+def _objective_contribution(curve, *, x_metric, objective, group_counts, overall_counts):
+    """Compute a group's additive contribution to the objective on the whole dataset.
+
+    The objectives are rates over all samples, positives or negatives, so each group
+    contributes its count of correct or selected samples divided by the overall count.
+    The objective on the whole dataset is the sum of the contributions over the groups.
+
+    Parameters
+    ----------
+    curve : pandas.DataFrame
+        The group's interpolated tradeoff curve with the constraint value in column 'x'
+        and the group's objective value in column 'y'.
+    x_metric : str
+        The metric of the constraint.
+    objective : str
+        The objective.
+    group_counts, overall_counts : tuple of int
+        The number of samples, positives and negatives in the group and overall.
+
+    Returns
+    -------
+    numpy.ndarray
+        The contribution at every point of the curve.
+    """
+    n_group, positive_group, negative_group = group_counts
+    n, positive, negative = overall_counts
+    x = curve["x"].to_numpy(dtype=float)
+    y = curve["y"].to_numpy(dtype=float)
+    if objective in ("selection_rate", "accuracy_score"):
+        return n_group / n * y
+    if objective == "true_positive_rate":
+        return positive_group / positive * y
+    if objective == "true_negative_rate":
+        return negative_group / negative * y
+
+    # The balanced accuracy y is the mean of the true positive and true negative rates,
+    # and the constraint value x gives a second equation for the two rates.
+    if x_metric == "true_positive_rate":
+        tpr = x
+    elif x_metric == "false_negative_rate":
+        tpr = 1 - x
+    elif x_metric == "true_negative_rate":
+        tpr = 2 * y - x
+    elif x_metric == "false_positive_rate":
+        tpr = 2 * y - (1 - x)
+    else:
+        # selection_rate * n = tpr * positives + (1 - tnr) * negatives
+        tpr = (n_group * x - negative_group + 2 * y * negative_group) / n_group
+    tnr = 2 * y - tpr
+    return 0.5 * tpr * positive_group / positive + 0.5 * tnr * negative_group / negative
 
 
 def _reformat_and_group_data(sensitive_features, labels, scores, sensitive_feature_names=None):

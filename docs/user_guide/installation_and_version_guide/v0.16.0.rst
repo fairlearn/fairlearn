@@ -12,6 +12,13 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` with a simple constraint
+  now maximizes the objective on the whole dataset. It used to maximize the
+  average of the group objectives weighted by group size, which is not the
+  balanced accuracy of the whole dataset, so
+  :code:`objective="balanced_accuracy_score"` could select a suboptimal threshold:
+  :pr:`1855` by :user:`olivia3395`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
