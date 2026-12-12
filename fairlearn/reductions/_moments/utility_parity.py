@@ -550,7 +550,8 @@ class ErrorRateParity(UtilityParity):
             sensitive_features=sensitive_features,
             control_features=control_features,
         )
-        utilities = np.vstack([y_train, 1 - y_train]).T
+        # The utility difference for a positive label must be -1 even when y is unsigned.
+        utilities = np.vstack([y_train, 1 - y_train], dtype=np.float64).T
         base_event = pd.Series(data=_ALL, index=y_train.index)
         event = _merge_event_and_control_columns(base_event, cf_train)
         super().load_data(
