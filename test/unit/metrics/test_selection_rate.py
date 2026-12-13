@@ -120,3 +120,12 @@ def test_demographic_parity_difference_invalid_sample_weight():
             sensitive_features=["a", "a", "b", "b"],
             sample_weight=[1, float("nan"), 1, 1],
         )
+
+
+def test_selection_rate_small_integer_weight_dtype():
+    # Regression test: with int8 weights the numerator used to accumulate
+    # in int8 and overflow, returning -0.775 instead of 0.825.
+    result = metrics.selection_rate(
+        None, [1] * 33 + [0] * 7, sample_weight=np.full(40, 4, dtype=np.int8)
+    )
+    assert result == pytest.approx(0.825)
