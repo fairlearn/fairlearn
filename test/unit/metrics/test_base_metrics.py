@@ -84,6 +84,23 @@ class TestGetLabelsForConfusionMatrix:
         assert str(e1.value) == expected_msg
 
 
+@pytest.mark.parametrize(
+    ("metric", "expected"),
+    [
+        (metrics.true_positive_rate, 1.0),
+        (metrics.true_negative_rate, 0.75),
+        (metrics.false_positive_rate, 0.25),
+        (metrics.false_negative_rate, 0.0),
+    ],
+)
+def test_rates_with_mixed_vector_shapes(metric, expected):
+    y_true = np.array([0, 0, 0, 0, 1, 1])
+    y_pred = np.array([0, 0, 0, 1, 1, 1])
+
+    assert metric(y_true, y_pred[:, None]) == expected
+    assert metric(y_true[:, None], y_pred) == expected
+
+
 class TestTPR:
     def test_all_correct(self):
         y_true = [0, 0, 0, 0, 1]

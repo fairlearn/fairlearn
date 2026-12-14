@@ -77,6 +77,11 @@ Bug fixes
   :code:`method="between_groups"`: :pr:`1786` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
+* :func:`~fairlearn.metrics.true_positive_rate`, :func:`~fairlearn.metrics.true_negative_rate`,
+  :func:`~fairlearn.metrics.false_positive_rate` and :func:`~fairlearn.metrics.false_negative_rate`
+  now accept a one-dimensional label array paired with a column vector in either order.
+  By :user:`Chorispora`.
+
 * :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` no longer exposes
   the classification-only :code:`classes_` attribute. Regression callbacks
   receive :code:`pos_label=None`, and incremental fitting preserves fitted
