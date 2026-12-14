@@ -80,7 +80,7 @@ Bug fixes
 * :func:`~fairlearn.metrics.true_positive_rate`, :func:`~fairlearn.metrics.true_negative_rate`,
   :func:`~fairlearn.metrics.false_positive_rate` and :func:`~fairlearn.metrics.false_negative_rate`
   now accept a one-dimensional label array paired with a column vector in either order.
-  By :user:`Chorispora`.
+  :pr:`1860` by :user:`Chorispora`.
 
 * :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` no longer exposes
   the classification-only :code:`classes_` attribute. Regression callbacks
