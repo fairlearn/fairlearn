@@ -31,7 +31,7 @@ class _DerivedMetric:
         *,
         metric: Callable[..., float | int],
         transform: str,
-        sample_param_names: list[str],
+        sample_param_names: list[str] | tuple[str, ...] | None,
     ):
         if not callable(metric):
             raise ValueError(_METRIC_CALLABLE_ERROR)
@@ -96,7 +96,7 @@ def make_derived_metric(
     *,
     metric: Callable[..., float | int],
     transform: str,
-    sample_param_names: list[str] | None = None,
+    sample_param_names: list[str] | tuple[str, ...] | None = ("sample_weight",),
 ) -> Callable[..., float | int]:
     """Create a scalar returning metric function based on aggregation of a disaggregated metric.
 
@@ -155,7 +155,5 @@ def make_derived_metric(
         :code:`sensitive_features=` and :code:`method=` arguments, to enable the
         required computation
     """
-    if sample_param_names is None:
-        sample_param_names = ["sample_weight"]
     dm = _DerivedMetric(metric=metric, transform=transform, sample_param_names=sample_param_names)
     return dm

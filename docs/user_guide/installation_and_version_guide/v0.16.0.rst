@@ -12,6 +12,14 @@ New features
 Bug fixes
 ---------
 
+* :func:`~fairlearn.metrics.make_derived_metric` with
+  :code:`sample_param_names=None` again treats no parameters as sample
+  parameters, as documented. Since 0.15.0 :code:`None` was replaced by
+  :code:`["sample_weight"]`, so a :code:`sample_weight` argument was treated
+  as a per-sample argument. Code that relied on that should omit
+  :code:`sample_param_names` or pass :code:`["sample_weight"]`: :pr:`1858` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
