@@ -123,7 +123,9 @@ def true_positive_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> fl
     >>> float(true_positive_rate(["no", "yes"], ["no", "yes"], pos_label="yes"))
     1.0
     """
-    unique_labels = _get_labels_for_confusion_matrix(np.vstack((y_true, y_pred)), pos_label)
+    unique_labels = _get_labels_for_confusion_matrix(
+        np.concatenate((y_true, y_pred), axis=None), pos_label
+    )
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
@@ -163,7 +165,9 @@ def true_negative_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> fl
     float
         The true negative rate for the data
     """
-    unique_labels = _get_labels_for_confusion_matrix(np.vstack((y_true, y_pred)), pos_label)
+    unique_labels = _get_labels_for_confusion_matrix(
+        np.concatenate((y_true, y_pred), axis=None), pos_label
+    )
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
@@ -203,7 +207,9 @@ def false_positive_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> f
     float
         The false positive rate for the data
     """
-    unique_labels = _get_labels_for_confusion_matrix(np.vstack((y_true, y_pred)), pos_label)
+    unique_labels = _get_labels_for_confusion_matrix(
+        np.concatenate((y_true, y_pred), axis=None), pos_label
+    )
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
@@ -243,7 +249,9 @@ def false_negative_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> f
     float
         The false negative rate for the data
     """
-    unique_labels = _get_labels_for_confusion_matrix(np.vstack((y_true, y_pred)), pos_label)
+    unique_labels = _get_labels_for_confusion_matrix(
+        np.concatenate((y_true, y_pred), axis=None), pos_label
+    )
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
