@@ -3,6 +3,7 @@
 
 import copy
 import logging
+import numbers
 from time import time
 
 import numpy as np
@@ -129,6 +130,13 @@ class GridSearch(BaseEstimator, MetaEstimatorMixin):
             A (currently) required keyword argument listing the
             feature used by the constraints object.
         """
+        if self.grid is None and (
+            isinstance(self.grid_size, bool)
+            or not isinstance(self.grid_size, numbers.Integral)
+            or self.grid_size < 1
+        ):
+            raise ValueError(f"grid_size must be a positive integer, got {self.grid_size!r}.")
+
         self.predictors_ = []
         lambda_vecs_dict = {}
         self.objectives_ = []
