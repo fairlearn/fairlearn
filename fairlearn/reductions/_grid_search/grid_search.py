@@ -12,6 +12,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.utils.validation import check_is_fitted
 
 from fairlearn.reductions._moments import ClassificationMoment, Moment
+from fairlearn.utils._common import _filter_kwargs
 
 from ._grid_generator import _GridGenerator
 
@@ -153,7 +154,8 @@ class GridSearch(BaseEstimator, MetaEstimatorMixin):
         constraints.load_data(X, y, **kwargs)
         self.constraints_ = constraints
         objective = constraints.default_objective()
-        objective.load_data(X, y, **kwargs)
+        filtered_kwargs = _filter_kwargs(func=objective.load_data, kwargs=kwargs)
+        objective.load_data(X, y, **filtered_kwargs)
 
         # Basis information
         pos_basis = constraints.pos_basis
