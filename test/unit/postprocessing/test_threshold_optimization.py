@@ -1100,3 +1100,81 @@ def test_threshold_optimizer_works_with_3d_X():
     )
 
     assert len(preds) == len(y)
+
+
+def _expected_objective(objective, y, p_positive):
+    """Evaluate an objective on the expected predictions of a randomized classifier."""
+    tpr = p_positive[y == 1].mean()
+    tnr = 1 - p_positive[y == 0].mean()
+    return {
+        "accuracy_score": np.mean(np.where(y == 1, p_positive, 1 - p_positive)),
+        "balanced_accuracy_score": 0.5 * (tpr + tnr),
+        "true_positive_rate": tpr,
+        "true_negative_rate": tnr,
+    }[objective]
+
+
+@pytest.mark.parametrize(
+    "constraints",
+    [
+        "demographic_parity",
+        "false_positive_rate_parity",
+        "false_negative_rate_parity",
+        "true_positive_rate_parity",
+        "true_negative_rate_parity",
+    ],
+)
+@pytest.mark.parametrize("objective", ["accuracy_score", "balanced_accuracy_score"])
+def test_threshold_optimization_maximizes_overall_objective(constraints, objective):
+    """The selected point maximizes the objective on the whole dataset, not a group average."""
+    rng = np.random.RandomState(0)
+    sf = np.array([0] * 300 + [1] * 100)
+    y = (rng.rand(400) < np.where(sf == 0, 0.05, 0.5)).astype(int)
+    scores = np.clip(rng.normal(0.35 + 0.3 * y + 0.1 * sf, 0.15), 0, 1)
+    X = pd.DataFrame(scores)
+
+    thr_optimizer = ThresholdOptimizer(
+        estimator=PassThroughPredictor(),
+        constraints=constraints,
+        objective=objective,
+        grid_size=50,
+        predict_method="predict",
+    )
+    thr_optimizer.fit(X, y, sensitive_features=sf)
+    p_positive = thr_optimizer._pmf_predict(X, sensitive_features=sf)[:, 1]
+    selected = _expected_objective(objective, y, p_positive)
+
+    # Every grid point of the strict constraint is a feasible alternative.
+    best = -np.inf
+    for i in range(len(thr_optimizer._x_grid)):
+        p_positive = np.zeros(len(y))
+        for group, curve in thr_optimizer._tradeoff_curve.items():
+            point = curve.iloc[i]
+            in_group = sf == group
+            p_positive[in_group] = point.p0 * point.operation0(scores[in_group]) + (
+                point.p1 * point.operation1(scores[in_group])
+            )
+        best = max(best, _expected_objective(objective, y, p_positive))
+    assert selected == pytest.approx(best)
+    assert thr_optimizer._y_best == pytest.approx(selected)
+
+
+@pytest.mark.parametrize("objective", ["accuracy_score", "balanced_accuracy_score"])
+def test_relaxed_threshold_optimization_reports_overall_objective(objective):
+    rng = np.random.RandomState(0)
+    sf = np.array([0] * 300 + [1] * 100)
+    y = (rng.rand(400) < np.where(sf == 0, 0.05, 0.5)).astype(int)
+    scores = np.clip(rng.normal(0.35 + 0.3 * y + 0.1 * sf, 0.15), 0, 1)
+    X = pd.DataFrame(scores)
+
+    thr_optimizer = ThresholdOptimizer(
+        estimator=PassThroughPredictor(),
+        constraints="demographic_parity",
+        objective=objective,
+        grid_size=50,
+        predict_method="predict",
+        tol=0.1,
+    )
+    thr_optimizer.fit(X, y, sensitive_features=sf)
+    p_positive = thr_optimizer._pmf_predict(X, sensitive_features=sf)[:, 1]
+    assert thr_optimizer._y_best == pytest.approx(_expected_objective(objective, y, p_positive))
