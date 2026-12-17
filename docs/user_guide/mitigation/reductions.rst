@@ -768,6 +768,11 @@ Here is an example of how to instantiate an :class:`ExponentiatedGradient` model
     ...     point_labels =True)
     <Axes: xlabel='accuracy score', ylabel='equal opportunity difference'>
 
+When using a custom metric in :func:`~fairlearn.metrics.plot_model_comparison`,
+declare :code:`sensitive_features` as a keyword argument if the metric needs
+group information. If the metric raises a :code:`TypeError`, the comparison
+stops so you can check the computation.
+
 The performance-fairness trade-off learned by the ExponentiatedGradient model is
 sensitive to the chosen epsilon value, so epsilon can be treated as a hyperparameter
 and iterated over a range of potential values.
