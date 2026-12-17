@@ -12,7 +12,7 @@ from ._annotated_metric_function import AnnotatedMetricFunction
 
 logger = logging.getLogger(__name__)
 
-_VALID_ERROR_STRING = ["raise", "coerce"]
+_VALID_ERROR_STRING: list[Literal["raise", "coerce"]] = ["raise", "coerce"]
 _VALID_GROUPING_FUNCTION = ["min", "max"]
 
 _INVALID_ERRORS_VALUE_ERROR_MESSAGE = (

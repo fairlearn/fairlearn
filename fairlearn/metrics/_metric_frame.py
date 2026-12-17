@@ -37,7 +37,8 @@ _EMPTY_INPUT_MESSAGE = "MetricFrame requires at least one sample"
 _SAMPLE_PARAMS_NOT_DICT = "Sample parameters must be a dictionary"
 _SAMPLE_PARAM_KEYS_NOT_IN_FUNC_DICT = "Keys in 'sample_params' do not match those in 'metric'"
 
-_COMPARE_METHODS = ["between_groups", "to_overall"]
+_COMPARE_METHODS: list[Literal["between_groups", "to_overall"]] = ["between_groups", "to_overall"]
+_GROUP_FUNCTIONS: dict[str, Literal["min", "max"]] = {"group_min": "min", "group_max": "max"}
 _INVALID_COMPARE_METHOD = "Unrecognised comparison method: {0}"
 
 _BOOTSTRAP_NEED_N_AND_CI = "Must specify both n_boot and ci_quantiles"
@@ -159,6 +160,15 @@ class MetricFrame:
     random_state : int | np.random.RandomState | None
         Used to control the generation of the bootstrap samples
 
+    bootstrap_stratify : bool, default=False
+        If True, draw each bootstrap sample with replacement within each
+        observed combination of sensitive and control features, keeping its
+        sample size fixed. The default samples rows from the entire dataset.
+        Use stratification for intervals conditional on the observed group sizes.
+        See the :ref:`User Guide <stratified_bootstrap>` for an example.
+
+        .. versionadded:: 0.16.0
+
     Examples
     --------
     We will now go through some simple examples (see the :ref:`User Guide <assessment>` for
@@ -245,6 +255,7 @@ class MetricFrame:
         n_boot: int | None = None,
         ci_quantiles: list[float] | None = None,
         random_state: int | np.random.RandomState | None = None,
+        bootstrap_stratify: bool = False,
     ):
         """Initialize the MetricFrame.
 
@@ -269,7 +280,12 @@ class MetricFrame:
             Quantiles for confidence intervals.
         random_state : int or np.random.RandomState, optional
             Random state for reproducibility.
+        bootstrap_stratify : bool, default=False
+            Whether to resample within each observed sensitive and control group
+            when computing bootstrap confidence intervals.
         """
+        if not isinstance(bootstrap_stratify, (bool, np.bool_)):
+            raise ValueError("bootstrap_stratify must be a boolean")
         check_consistent_length(y_true, y_pred)
 
         y_t = _convert_to_ndarray_and_squeeze(y_true)
@@ -311,7 +327,7 @@ class MetricFrame:
                 raise ValueError(_DUPLICATE_FEATURE_NAME.format(name))
             nameset.add(name)
 
-        self._result_cache = {}
+        self._result_cache: dict[str, Any] = {}
 
         # Create the basic results
         result = DisaggregatedResult.create(
@@ -335,6 +351,7 @@ class MetricFrame:
                     raise ValueError(_BOOTSTRAP_CI_INVALID)
 
             _bootstrap_samples = generate_bootstrap_samples(
+                bootstrap_stratify=bootstrap_stratify,
                 n_samples=n_boot,
                 random_state=random_state,
                 data=all_data,
@@ -391,8 +408,7 @@ class MetricFrame:
         )
 
         # Next up, group_min and group_max
-        group_functions = {"group_min": "min", "group_max": "max"}
-        for k, v in group_functions.items():
+        for k, v in _GROUP_FUNCTIONS.items():
             self._result_cache[k] = {}
             for err_string in _VALID_ERROR_STRING:
                 try:
@@ -447,9 +463,8 @@ class MetricFrame:
             self._extract_result(x, no_control_levels=True) for x in result_group
         ]
 
-        group_functions = {"group_min_ci": "min", "group_max_ci": "max"}
-        for k, v in group_functions.items():
-            self._result_cache[k] = self._group_ci(
+        for k, v in _GROUP_FUNCTIONS.items():
+            self._result_cache[f"{k}_ci"] = self._group_ci(
                 bootstrap_samples=bootstrap_samples,
                 ci_quantiles=ci_quantiles,
                 grouping_function=v,
