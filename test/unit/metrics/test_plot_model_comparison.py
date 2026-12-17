@@ -325,3 +325,67 @@ def test_fairness_metric_without_sensitive_features_has_clear_error(metric_axis)
             y_true=y_t,
             y_preds=[y_t, y_p],
         )
+
+
+@pytest.mark.parametrize("metric_axis", ["x_axis_metric", "y_axis_metric"])
+def test_metric_type_error_does_not_retry_without_sensitive_features(metric_axis):
+    import matplotlib.pyplot as plt
+
+    calls = []
+
+    def custom_metric(y_true, y_pred, *, sensitive_features=None):
+        calls.append(sensitive_features is not None)
+        if sensitive_features is None:
+            return accuracy_score(y_true, y_pred)
+        if not y_pred.any():
+            raise TypeError("subgroup metric failed")
+        return 0.25
+
+    metrics = {"x_axis_metric": accuracy_score, "y_axis_metric": accuracy_score}
+    metrics[metric_axis] = custom_metric
+    _, ax = plt.subplots()
+    try:
+        with pytest.raises(TypeError, match="subgroup metric failed"):
+            plot_model_comparison(
+                **metrics,
+                y_true=[1, 0, 1, 0],
+                y_preds=[[1, 0, 1, 0], [0, 0, 0, 0]],
+                sensitive_features=["a", "b", "a", "b"],
+                ax=ax,
+            )
+        assert calls == [True, True]
+        assert not ax.collections
+    finally:
+        plt.close(ax.figure)
+
+
+def test_metric_dispatch_with_kwargs_and_unavailable_signature():
+    import matplotlib.pyplot as plt
+
+    def group_metric(y_true, y_pred, **kwargs):
+        np.testing.assert_array_equal(kwargs["sensitive_features"], g_1)
+        return 0.25
+
+    class TwoArgumentMetric:
+        @property
+        def __signature__(self):
+            raise ValueError("no signature available")
+
+        def __call__(self, y_true, y_pred):
+            return accuracy_score(y_true, y_pred)
+
+    _, ax = plt.subplots()
+    try:
+        plot_model_comparison(
+            x_axis_metric=TwoArgumentMetric(),
+            y_axis_metric=group_metric,
+            y_true=y_t,
+            y_preds=[y_t, y_p],
+            sensitive_features=g_1,
+            ax=ax,
+        )
+        np.testing.assert_allclose(
+            ax.collections[0].get_offsets(), [[1, 0.25], [accuracy_score(y_t, y_p), 0.25]]
+        )
+    finally:
+        plt.close(ax.figure)

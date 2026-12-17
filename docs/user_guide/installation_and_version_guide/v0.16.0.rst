@@ -59,6 +59,11 @@ Bug fixes
   samples. Such groups retain their metric values with unavailable intervals:
   :pr:`1787` by :user:`Zhe Chen <zhechen-cs>`.
 
+* :func:`~fairlearn.metrics.plot_model_comparison` now propagates
+  :code:`TypeError` raised inside a metric. Previously, a failure on one
+  model could silently cause all models on that axis to be evaluated
+  without :code:`sensitive_features`.
+
 * :func:`~fairlearn.metrics.plot_model_comparison` respects
   :code:`axis_labels=False`, preserving existing axis labels instead of replacing
   them with inferred metric names: :pr:`1789` by :user:`Zhe Chen <zhechen-cs>`.
