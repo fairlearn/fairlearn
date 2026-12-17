@@ -63,6 +63,7 @@ Bug fixes
   :code:`TypeError` raised inside a metric. Previously, a failure on one
   model could silently cause all models on that axis to be evaluated
   without :code:`sensitive_features`.
+  :pr:`1865` by :user:`Dipesh Pandey <dipespandey>`.
 
 * :func:`~fairlearn.metrics.plot_model_comparison` respects
   :code:`axis_labels=False`, preserving existing axis labels instead of replacing
