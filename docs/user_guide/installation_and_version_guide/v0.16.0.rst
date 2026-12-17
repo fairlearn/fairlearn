@@ -15,6 +15,10 @@ Bug fixes
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` now separates adjacent
+  floating-point scores when a threshold rounds to one of them. Previously,
+  predictions could disagree with the group rates computed during fitting.
+
 * :class:`~fairlearn.metrics.MetricFrame` raises a clear :code:`ValueError`
   for an empty dataset instead of a numpy
   :code:`need at least one array to stack` error.
