@@ -18,6 +18,7 @@ Bug fixes
 * :class:`~fairlearn.postprocessing.ThresholdOptimizer` now separates adjacent
   floating-point scores when a threshold rounds to one of them. Previously,
   predictions could disagree with the group rates computed during fitting.
+  :pr:`1864` by :user:`Niyam-Paneru`.
 
 * :class:`~fairlearn.metrics.MetricFrame` raises a clear :code:`ValueError`
   for an empty dataset instead of a numpy
