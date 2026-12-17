@@ -3,6 +3,7 @@
 
 import narwhals.stable.v1 as nw
 import numpy as np
+import pandas as pd
 import pytest
 
 from fairlearn.postprocessing._constants import (
@@ -166,6 +167,93 @@ def test_calculate_tradeoff_points(request, constructor):
         ["x", "y", "operation"]
     ]
     _assert_equal_points(expected_roc_convex_hull, selected_points)
+
+
+def _threshold_metrics(labels, predicted):
+    positive_rate = predicted[labels == 1].mean()
+    negative_rate = (~predicted[labels == 0]).mean()
+    return {
+        "selection_rate": predicted.mean(),
+        "true_positive_rate": positive_rate,
+        "true_negative_rate": negative_rate,
+        "false_positive_rate": predicted[labels == 0].mean(),
+        "false_negative_rate": (~predicted[labels == 1]).mean(),
+        "accuracy_score": (predicted == labels).mean(),
+        "balanced_accuracy_score": (positive_rate + negative_rate) / 2,
+    }
+
+
+@pytest.mark.parametrize(
+    "x_metric",
+    [
+        "selection_rate",
+        "true_positive_rate",
+        "true_negative_rate",
+        "false_positive_rate",
+        "false_negative_rate",
+    ],
+)
+@pytest.mark.parametrize(
+    "y_metric",
+    [
+        "accuracy_score",
+        "balanced_accuracy_score",
+        "selection_rate",
+        "true_positive_rate",
+        "true_negative_rate",
+    ],
+)
+@pytest.mark.parametrize("flip", [False, True])
+def test_points_match_applying_each_threshold(x_metric, y_metric, flip):
+    # Ties include both classes. Unequal class sizes distinguish rates with
+    # different denominators, and some rules share the same metric coordinates.
+    scores = np.array([-3, 0, 0, 3, -3, 2, 0])
+    labels = np.array([1, 0, 1, 0, 1, 1, 1])
+    data = pd.DataFrame({SCORE_KEY: scores, LABEL_KEY: labels})
+    points = _calculate_tradeoff_points(data, "A", flip=flip, x_metric=x_metric, y_metric=y_metric)
+
+    expected = []
+    for threshold in (np.inf, 2.5, 1.0, -1.5, -np.inf):
+        rules = [(">", scores > threshold)]
+        if flip:
+            rules.append(("<", scores < threshold))
+        for operator, predicted in rules:
+            metrics = _threshold_metrics(labels, predicted)
+            expected.append((metrics[x_metric], metrics[y_metric], operator, threshold))
+
+    expected.sort(key=lambda point: point[:2])
+    observed = [(x, y, op.operator, op.threshold) for x, y, op in points.itertuples(index=False)]
+    assert observed == expected
+
+
+@pytest.mark.parametrize(
+    "scores",
+    [
+        np.array([10, 10, 10], dtype=np.int8),
+        np.array([121, 124, 127], dtype=np.int8),
+        np.array([2**53 + 1, 2**53 + 2, 2**53 + 4], dtype=np.int64),
+        np.array([2**64 - 1, 2**64 - 2, 0], dtype=np.uint64),
+        np.array([2e38, 3e38, 3e38], dtype=np.float32),
+    ],
+    ids=["constant", "narrow-int", "large-int", "unsigned-int", "float32"],
+)
+def test_thresholds_preserve_score_precision(scores):
+    data = pd.DataFrame({SCORE_KEY: scores, LABEL_KEY: [0, 1, 1]})
+    points = _calculate_tradeoff_points(data, "A", x_metric="selection_rate")
+    distinct = sorted(set(scores.tolist()), reverse=True)
+    expected = [np.inf]
+    expected.extend(
+        (high + low) / 2 for high, low in zip(distinct[:-1], distinct[1:], strict=True)
+    )
+    expected.append(-np.inf)
+    assert [op.threshold for op in points["operation"]] == expected
+
+
+@pytest.mark.parametrize("labels", [[0], [1], [0, 0], [1, 1]])
+def test_points_reject_single_class_groups(constructor, labels):
+    data = constructor({SCORE_KEY: list(range(len(labels))), LABEL_KEY: labels})
+    with pytest.raises(ValueError, match="Degenerate labels for sensitive feature value group-A"):
+        _calculate_tradeoff_points(data, "group-A", flip=True)
 
 
 def test_tradeoff_curve(request, constructor):
