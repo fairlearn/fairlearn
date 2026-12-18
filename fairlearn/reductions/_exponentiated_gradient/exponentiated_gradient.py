@@ -171,8 +171,10 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
         for t in range(0, self.max_iter):
             logger.debug("...iter=%03d", t)
 
-            # set lambdas for every constraint
-            lambda_vec = B * np.exp(theta) / (1 + np.exp(theta).sum())
+            # Include the denominator's implicit zero logit in the shift.
+            shift = max(0.0, theta.max()) if not theta.empty else 0.0
+            exp_theta = np.exp(theta - shift)
+            lambda_vec = B * exp_theta / (np.exp(-shift) + exp_theta.sum())
             lambda_vecs_EG_dict[t] = lambda_vec
             lambda_cumsum += lambda_vec
             lambda_EG = lambda_cumsum / (t + 1)
