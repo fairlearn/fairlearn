@@ -1465,29 +1465,29 @@ wheels = [
 
 [[package]]
 name = "jupyterlite-core"
-version = "0.8.7"
+version = "0.8.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "doit" },
     { name = "jupyter-core" },
     { name = "pycparser", marker = "platform_python_implementation == 'PyPy'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1d/49/5f076115c4011bf90a5d7d77f6e70a0064b68e75e0e2703e109670336db8/jupyterlite_core-0.8.7.tar.gz", hash = "sha256:22ff5f082d02d4ce8603872833c5a158e2fa6428e56606829c6f03e56acdbc4b", size = 15842139, upload-time = "2026-10-30T20:37:37.019Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/47/a2813dfcd5969dd3df711a7114629ed46e394b1ece9a8ee266c90c79f5b9/jupyterlite_core-0.8.8.tar.gz", hash = "sha256:bcb8e91e6572079ae204e2bda21de0f355dbcfaafe6f554cbfb51a3b8e8d1c24", size = 15864745, upload-time = "2026-12-04T10:14:37.854Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d0/40/a148eb83973036831ac232ce07955d5067615df7eced775ae7436348ada8/jupyterlite_core-0.8.7-py3-none-any.whl", hash = "sha256:2fae74ca1573a60168b06fd4e2179af7363c6109de6a1bfd4100bf8e507a7887", size = 15857736, upload-time = "2026-10-30T20:37:33.379Z" },
+    { url = "https://files.pythonhosted.org/packages/45/88/67fed6c12effea8f3f05ecba4b98b480ec02728926ebe1422b7f63b6baf8/jupyterlite_core-0.8.8-py3-none-any.whl", hash = "sha256:9dfea354dcada28b34142388ab6d7183bef816dfe2dc431b4b8174586e7f8434", size = 15879877, upload-time = "2026-12-04T10:14:33.969Z" },
 ]
 
 [[package]]
 name = "jupyterlite-pyodide-kernel"
-version = "0.8.7"
+version = "0.8.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jupyterlite-core" },
     { name = "pkginfo" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/91/60/fc0f4e122925dc9be9f3b2e0b2e6fc41993ac88b697caa1d00bc718c519d/jupyterlite_pyodide_kernel-0.8.7.tar.gz", hash = "sha256:b3f596a7452600f62af7bc9530cec49f70106a8e59e59290f4c6e9fb36d0f2f1", size = 210434, upload-time = "2026-11-05T16:37:39.207Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/55/ae/e2e09b5cc1f1639a7a1d27bb0ec74288300af384d44c8ca719f76b1e095e/jupyterlite_pyodide_kernel-0.8.8.tar.gz", hash = "sha256:ae8170412c804f21fb19b7e9668dba151f1a2f28de69fd60739301020a74e73c", size = 211232, upload-time = "2026-12-08T08:26:32.703Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f3/fc/fc65ef07ea7f42ec2f9919bb79249bbc13d8c2e0c42ab715f0e5e1f20a3d/jupyterlite_pyodide_kernel-0.8.7-py3-none-any.whl", hash = "sha256:367f74c99ff8ae518f537d077659ade10d305aeb8e089811b4beb81a8dbafb15", size = 223017, upload-time = "2026-11-05T16:37:35.949Z" },
+    { url = "https://files.pythonhosted.org/packages/df/d3/9fea5c69d4bd27a2b4c14d8c41e5a5f36ba6bb2e46ea8e9bff7e1d65621e/jupyterlite_pyodide_kernel-0.8.8-py3-none-any.whl", hash = "sha256:9a5815b7ca169e963f811e6262f0e4c1f4add1eca02e47607f58b5b07b370ea9", size = 223709, upload-time = "2026-12-08T08:26:30.493Z" },
 ]
 
 [[package]]
@@ -2726,7 +2726,7 @@ wheels = [
 
 [[package]]
 name = "pydata-sphinx-theme"
-version = "0.24.0"
+version = "0.25.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accessible-pygments" },
@@ -2742,9 +2742,9 @@ dependencies = [
     { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/69/08/ef36c71c85ccd574233bb35e04a9695efecc5d54cb2edae839a5bc58f8ca/pydata_sphinx_theme-0.24.0.tar.gz", hash = "sha256:bc9050daac696ab62c817e324ef29ee43720c2e6068fde809c76a52d4c788ac2", size = 5020159, upload-time = "2026-11-02T13:42:05.276Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cd/0f/86b5ade86aec3fbaf322b682698639845069aec5a1b8001df895c9bb2f3e/pydata_sphinx_theme-0.25.0.tar.gz", hash = "sha256:d007ed48d20bc6a55440a294e3528f019ec33d8a0b129445d8a6ee41b696c706", size = 5021189, upload-time = "2026-12-08T09:40:59.312Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f2/3b/f99ccbf185b910e7303ddb20849f83eb0995c0ffc983b4b5e10eda1ca7b6/pydata_sphinx_theme-0.24.0-py3-none-any.whl", hash = "sha256:195bc167ab1dcf0b31037e26f145f60461dc9cbb1eb2011283565567ee4fb6e5", size = 3217864, upload-time = "2026-11-02T13:42:03.147Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/14/a863ebe84eeb77f736ab5fc295cf9a0f942b821feea525dd0c03de7b12ab/pydata_sphinx_theme-0.25.0-py3-none-any.whl", hash = "sha256:bfe6aa225d55ede16f2fff32ad2c6dce7d36b6815cce81900a32c5106f87d8db", size = 3227977, upload-time = "2026-12-08T09:40:57.299Z" },
 ]
 
 [[package]]
