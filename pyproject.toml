@@ -92,6 +92,7 @@ include = ["fairlearn*"]
 exclude = ["test*", "test_othermlpackages*"]
 
 [tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
 filterwarnings = [
     "error",
 
