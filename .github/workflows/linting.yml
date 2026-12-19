@@ -42,3 +42,5 @@ jobs:
       run: uv sync --locked --python python --no-default-groups --group tooling
     - name: Build sdist and wheel
       run: uv run --locked --python python --no-default-groups --group tooling python -m build
+    - name: Check distribution metadata
+      run: uv run --no-project --with twine twine check --strict dist/*
