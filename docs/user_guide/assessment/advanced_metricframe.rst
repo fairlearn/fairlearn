@@ -193,6 +193,46 @@ scores to one group over another.
     Name: mean_prediction, dtype: float64
 
 
+Checking prediction coverage by group
+-------------------------------------
+
+Suppose a classifier can abstain. In the example below, a missing prediction
+records an abstention and zero records a negative decision. How often does
+each group receive a decision, and how often is that decision positive?
+
+Keep all rows when computing coverage. Filter out abstentions *within* each
+group when computing the selection rate so that groups with no predictions
+remain visible in the result.
+
+.. doctest:: advanced_metricframe_code
+    :options: +NORMALIZE_WHITESPACE
+
+    >>> import pandas as pd
+    >>> def coverage(y_true, y_pred):
+    ...     return pd.notna(y_pred).mean()
+    >>> def observed_selection_rate(y_true, y_pred):
+    ...     observed = pd.notna(y_pred)
+    ...     if not observed.any():
+    ...         return float("nan")
+    ...     return selection_rate(y_true[observed], y_pred[observed])
+    >>> audit = MetricFrame(
+    ...     metrics={"coverage": coverage, "selection": observed_selection_rate},
+    ...     y_true=[0, 1, 0, 1, 0, 1],
+    ...     y_pred=[0, 0, None, None, 1, None],
+    ...     sensitive_features=pd.Series(["A", "A", "B", "B", "C", "C"], name="group"),
+    ... )
+    >>> audit.by_group
+           coverage  selection
+    group
+    A           1.0        0.0
+    B           0.0        NaN
+    C           0.5        1.0
+
+Group A received two negative decisions. Group B received no decisions,
+so its selection rate is undefined. The selection rate of 1.0 for group C
+describes just one decision out of two cases.
+
+
 .. _more_complex_metrics:
 
 More Complex Metrics
