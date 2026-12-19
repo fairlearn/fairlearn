@@ -94,3 +94,40 @@ def test_selection_rate_non_numeric():
     result = metrics.selection_rate(y_true, y_pred, pos_label=b)
 
     assert result == 0.375
+
+
+def test_weighted_metrics_do_not_overflow_on_huge_finite_weights():
+    # Weighted rates are invariant to rescaling all weights, so finite
+    # weights whose sum overflows float64 must still give the exact rate.
+    huge = [1e308, 1e308]
+    assert metrics.selection_rate([0, 0], [1, 1], sample_weight=huge) == 1.0
+    assert metrics.selection_rate([0, 0], [1, 0], sample_weight=huge) == 0.5
+    assert metrics.mean_prediction([0, 0], [1, 0], sample_weight=huge) == 0.5
+    assert metrics.true_positive_rate([1, 1], [1, 1], sample_weight=huge) == 1.0
+    assert metrics.true_negative_rate([0, 0], [0, 1], sample_weight=huge) == 0.5
+    assert metrics.false_positive_rate([0, 0], [1, 0], sample_weight=huge) == 0.5
+    assert metrics.false_negative_rate([1, 1], [0, 1], sample_weight=huge) == 0.5
+
+    # Large integer weights must not overflow in integer arithmetic either.
+    int_weights = np.array([2**62, 2**62], dtype=np.int64)
+    assert metrics.selection_rate([0, 0], [1, 0], sample_weight=int_weights) == 0.5
+
+    # The derived fairness metrics inherit the fix through the base metrics.
+    assert (
+        metrics.demographic_parity_difference(
+            [1, 0, 1, 0],
+            [1, 1, 0, 0],
+            sensitive_features=[0, 0, 1, 1],
+            sample_weight=[1e308, 1e308, 1, 1],
+        )
+        == 1.0
+    )
+    assert (
+        metrics.equalized_odds_difference(
+            [1, 1, 0, 0, 1, 0],
+            [1, 1, 0, 0, 1, 0],
+            sensitive_features=[0, 0, 0, 0, 1, 1],
+            sample_weight=[1e308, 1e308, 1, 1, 1, 1],
+        )
+        == 0.0
+    )

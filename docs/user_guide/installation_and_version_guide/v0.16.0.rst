@@ -12,6 +12,13 @@ New features
 Bug fixes
 ---------
 
+* Weighted base metrics such as :func:`~fairlearn.metrics.selection_rate`
+  and :func:`~fairlearn.metrics.mean_prediction` no longer overflow with
+  very large finite sample weights, including large integer weights. Weights
+  are rescaled before summing only when the weighted sum could overflow, so
+  ordinary weights are unchanged: :pr:`1872` by
+  :user:`prateekkumbar4546`.
+
 * :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
   and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
   the labels and the predictions both have an unsigned integer dtype such as

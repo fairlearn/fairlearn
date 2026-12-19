@@ -23,6 +23,32 @@ _RESTRICTED_VALS_IF_POS_LABEL_NONE = (
 _NEED_POS_LABEL_IN_Y_VALS = "Must have pos_label in y values"
 
 
+def _rescale_sample_weight(sample_weight):
+    """Rescale weights only when weighted sums could overflow.
+
+    Weighted rates are invariant to multiplying every weight by a
+    constant, so dividing by the largest absolute weight keeps the
+    result unchanged while bounding each weight by 1 in magnitude.
+    Without this, finite weights such as ``[1e308, 1e308]`` overflow
+    when summed, and large integer weights overflow in integer
+    arithmetic. Weights that cannot overflow are returned unchanged,
+    as are non-finite weights, so existing behaviour is preserved.
+    """
+    if sample_weight is None:
+        return None
+    weights = _convert_to_ndarray_and_squeeze(sample_weight)
+    if weights.size == 0 or weights.dtype == object:
+        return weights
+    max_abs = np.max(np.abs(weights.astype(float)))
+    if max_abs == 0 or not np.isfinite(max_abs):
+        return weights
+    integer_overflow = np.issubdtype(weights.dtype, np.integer) and max_abs > 2**53
+    float_overflow = max_abs > 1e250 / weights.size
+    if not (integer_overflow or float_overflow):
+        return weights
+    return weights.astype(float) / max_abs
+
+
 def _get_labels_for_confusion_matrix(labels, pos_label):
     r"""Figure out the labels argument for skm.confusion_matrix.
 
@@ -127,7 +153,7 @@ def true_positive_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> fl
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -167,7 +193,7 @@ def true_negative_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> fl
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -207,7 +233,7 @@ def false_positive_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> f
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -247,7 +273,7 @@ def false_negative_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> f
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -308,7 +334,7 @@ def mean_prediction(y_true, y_pred, sample_weight=None) -> float:
     y_p = _convert_to_ndarray_and_squeeze(y_pred)
     s_w = np.ones(len(y_p))
     if sample_weight is not None:
-        s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+        s_w = _rescale_sample_weight(sample_weight)
 
     return np.dot(y_p, s_w) / s_w.sum()
 
@@ -353,6 +379,6 @@ def selection_rate(y_true, y_pred, *, pos_label: Any = 1, sample_weight=None) ->
 
     s_w = np.ones(len(selected))
     if sample_weight is not None:
-        s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+        s_w = _rescale_sample_weight(sample_weight)
 
     return np.dot(selected, s_w) / s_w.sum()
