@@ -18,6 +18,19 @@ Bug fixes
   every quantile of the selection rate ratio undefined.
   :pr:`1856` by :user:`Chorispora`.
 
+* :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, each false positive was wrapped around to
+  :code:`255` and counted as a false negative: :pr:`1868` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+  
+* :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
+  and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, :code:`ZeroOneLoss` returned :code:`255` instead
+  of :code:`1` for each false positive: :pr:`1871` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
@@ -173,3 +186,7 @@ Other improvements
   :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
   self-validation, and added a fixed-seed randomized :code:`predict`
   convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
+* Added a nightly workflow that runs the test suite of the latest release on
+  PyPI against the newest versions of its dependencies, so that breakages in
+  the released version are caught early: :pr:`1809` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
