@@ -31,8 +31,11 @@ def _rescale_sample_weight(sample_weight):
     result unchanged while bounding each weight by 1 in magnitude.
     Without this, finite weights such as ``[1e308, 1e308]`` overflow
     when summed, and large integer weights overflow in integer
-    arithmetic. Weights that cannot overflow are returned unchanged,
-    as are non-finite weights, so existing behaviour is preserved.
+    arithmetic. Narrow dtypes can also overflow while accumulating
+    small weights, for example ``int8`` weights in a dot product, so
+    integer and narrow floating weights are promoted to ``float64``.
+    Ordinary ``float64`` weights and non-finite weights are returned
+    unchanged, so existing behaviour is preserved for those.
     """
     if sample_weight is None:
         return None
@@ -55,11 +58,20 @@ def _rescale_sample_weight(sample_weight):
     max_abs = np.max(np.abs(weights.astype(float)))
     if max_abs == 0 or not np.isfinite(max_abs):
         return weights
-    integer_overflow = (
-        np.issubdtype(weights.dtype, np.integer) and max_abs * weights.size > 2**53
-    )
-    float_overflow = max_abs > 1e250 / weights.size
-    if not (integer_overflow or float_overflow):
+    if np.issubdtype(weights.dtype, np.integer):
+        # Accumulation can happen in the weight dtype itself, so the
+        # aggregate must fit that dtype as well as float64 exactly.
+        limit = min(float(np.iinfo(weights.dtype).max), 2.0**53)
+    elif np.issubdtype(weights.dtype, np.floating):
+        # float16 and float32 sums overflow far below the float64 range.
+        limit = min(float(np.finfo(weights.dtype).max), 1e250)
+    else:
+        limit = 1e250
+    if max_abs <= limit / weights.size:
+        if weights.dtype.kind in "iub" or (
+            weights.dtype.kind == "f" and weights.dtype.itemsize < 8
+        ):
+            return weights.astype(float)
         return weights
     return weights.astype(float) / max_abs
 

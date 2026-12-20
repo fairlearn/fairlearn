@@ -119,6 +119,29 @@ def test_weighted_metrics_do_not_overflow_on_huge_finite_weights():
     assert metrics.true_positive_rate([1, 0], [1, 0], sample_weight=object_weights) == 1.0
     assert metrics.selection_rate([0, 0], [1, 0], sample_weight=object_weights) == 0.5
 
+    # Narrow dtypes accumulate in their own dtype, so even small weights
+    # can overflow the dot product and the sum.
+    y_pred = [1] * 33 + [0] * 7
+    small_int_weights = np.full(40, 4, dtype=np.int8)
+    assert (
+        metrics.selection_rate([0] * 40, y_pred, sample_weight=small_int_weights)
+        == 0.825
+    )
+    assert (
+        metrics.mean_prediction([0] * 40, y_pred, sample_weight=small_int_weights)
+        == 0.825
+    )
+    uint8_weights = np.full(40, 10, dtype=np.uint8)
+    assert metrics.selection_rate([0] * 40, y_pred, sample_weight=uint8_weights) == 0.825
+    float16_weights = np.full(40, 60000, dtype=np.float16)
+    assert (
+        metrics.selection_rate([0] * 40, y_pred, sample_weight=float16_weights) == 0.825
+    )
+    float32_weights = np.full(40, 1e38, dtype=np.float32)
+    assert metrics.selection_rate(
+        [0] * 40, y_pred, sample_weight=float32_weights
+    ) == pytest.approx(0.825)
+
     # Large predictions with large weights must not overflow the dot product.
     assert metrics.mean_prediction([0, 0], [1e308, 1e308], sample_weight=huge) == 1e308
     # Mixed magnitude weights keep the small weight contribution.
