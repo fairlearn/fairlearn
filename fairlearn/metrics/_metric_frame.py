@@ -721,6 +721,8 @@ class MetricFrame:
 
         A group whose metric value is NaN (or None) is left out, with a warning
         naming it. Combinations of features that never occur are left out silently.
+        The warning is a :class:`UserWarning` raised on every call, which
+        :func:`warnings.filterwarnings` can silence.
 
         Read more in the :ref:`User Guide <assessment_compare_harms>`.
 
@@ -786,6 +788,8 @@ class MetricFrame:
 
         A group whose metric value is NaN (or None) is left out, with a warning
         naming it. Combinations of features that never occur are left out silently.
+        The warning is a :class:`UserWarning` raised on every call, which
+        :func:`warnings.filterwarnings` can silence.
 
         Read more in the :ref:`User Guide <assessment_compare_harms>`.
 
@@ -863,6 +867,8 @@ class MetricFrame:
 
         A group whose metric value is NaN (or None) is left out, with a warning
         naming it. Combinations of features that never occur are left out silently.
+        The warning is a :class:`UserWarning` raised on every call, which
+        :func:`warnings.filterwarnings` can silence.
 
         Read more in the :ref:`User Guide <assessment_compare_harms>`.
 
@@ -950,6 +956,8 @@ class MetricFrame:
 
         A group whose metric value is NaN (or None) is left out, with a warning
         naming it. Combinations of features that never occur are left out silently.
+        The warning is a :class:`UserWarning` raised on every call, which
+        :func:`warnings.filterwarnings` can silence.
 
         Read more in the :ref:`User Guide <assessment_compare_harms>`.
 
