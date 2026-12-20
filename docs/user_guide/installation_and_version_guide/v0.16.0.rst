@@ -12,6 +12,16 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
+  and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, :code:`ZeroOneLoss` returned :code:`255` instead
+  of :code:`1` for each false positive: :pr:`1871` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
+* Restored postprocessing compatibility with the declared Narwhals 1.14.0
+  minimum by using its stable dataframe-construction API.
+
 * :class:`~fairlearn.reductions.GridSearch` now raises a :code:`ValueError`
   when :code:`grid_size` is not a positive integer (and no explicit
   :code:`grid` is given), instead of failing with a :code:`ZeroDivisionError`,
@@ -21,10 +31,8 @@ Bug fixes
   :code:`ValueError` when :code:`eps` is not a positive finite number, instead
   of a :code:`ZeroDivisionError` or an obscure linear programming error.
   Boolean values are rejected for both arguments, so :code:`eps=True`, which
-  used to run as :code:`eps=1`, now raises.
-
-* Restored postprocessing compatibility with the declared Narwhals 1.14.0
-  minimum by using its stable dataframe-construction API.
+  used to run as :code:`eps=1`, now raises: :pr:`1847` by
+  :user:`Mohamed Tamer <MohamedO6>`.
 
 * :class:`~fairlearn.metrics.MetricFrame` raises a clear :code:`ValueError`
   for an empty dataset instead of a numpy
@@ -178,3 +186,7 @@ Other improvements
   :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
   self-validation, and added a fixed-seed randomized :code:`predict`
   convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
+* Added a nightly workflow that runs the test suite of the latest release on
+  PyPI against the newest versions of its dependencies, so that breakages in
+  the released version are caught early: :pr:`1809` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
