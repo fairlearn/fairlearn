@@ -12,6 +12,12 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, each false positive was wrapped around to
+  :code:`255` and counted as a false negative: :pr:`1868` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+  
 * :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
   and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
   the labels and the predictions both have an unsigned integer dtype such as
@@ -21,18 +27,6 @@ Bug fixes
 
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
-
-* :class:`~fairlearn.reductions.GridSearch` now raises a :code:`ValueError`
-  when :code:`grid_size` is not a positive integer (and no explicit
-  :code:`grid` is given), instead of failing with a :code:`ZeroDivisionError`,
-  a :code:`TypeError` or a NaN conversion error. :code:`grid_size=1` now fits a
-  single predictor with an all-zero Lagrange multiplier vector.
-  :class:`~fairlearn.reductions.ExponentiatedGradient` now raises a
-  :code:`ValueError` when :code:`eps` is not a positive finite number, instead
-  of a :code:`ZeroDivisionError` or an obscure linear programming error.
-  Boolean values are rejected for both arguments, so :code:`eps=True`, which
-  used to run as :code:`eps=1`, now raises: :pr:`1847` by
-  :user:`Mohamed Tamer <MohamedO6>`.
 
 * :class:`~fairlearn.metrics.MetricFrame` raises a clear :code:`ValueError`
   for an empty dataset instead of a numpy
@@ -121,6 +115,18 @@ Bug fixes
   :code:`ValueError` in :code:`predict` when a sensitive feature value was not seen
   during :code:`fit`. Previously every row of such a group was silently predicted as 0:
   :pr:`1743` by :user:`Raashish Aggarwal <raashish1601>`.
+
+* :class:`~fairlearn.reductions.GridSearch` now raises a :code:`ValueError`
+  when :code:`grid_size` is not a positive integer (and no explicit
+  :code:`grid` is given), instead of failing with a :code:`ZeroDivisionError`,
+  a :code:`TypeError` or a NaN conversion error. :code:`grid_size=1` now fits a
+  single predictor with an all-zero Lagrange multiplier vector.
+  :class:`~fairlearn.reductions.ExponentiatedGradient` now raises a
+  :code:`ValueError` when :code:`eps` is not a positive finite number, instead
+  of a :code:`ZeroDivisionError` or an obscure linear programming error.
+  Boolean values are rejected for both arguments, so :code:`eps=True`, which
+  used to run as :code:`eps=1`, now raises: :pr:`1847` by
+  :user:`Mohamed Tamer <MohamedO6>`.
 
 Documentation
 -------------
