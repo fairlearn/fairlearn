@@ -6,6 +6,7 @@ from copy import deepcopy
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.base import clone
 from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, zero_one_loss
@@ -1134,6 +1135,46 @@ class TestExponentiatedGradientSmoke:
         expgrad.fit(X, y, sensitive_features=sensitive_features)
         expgrad.predict(X)
 
+    @pytest.mark.parametrize("nu", [None, 0.01])
+    @pytest.mark.parametrize("run_linprog_step", [False, True])
+    def test_refit_preserves_nu(self, nu, run_linprog_step):
+        X = np.arange(40).reshape(-1, 1)
+        y1 = np.array([0] * 20 + [1] * 20)
+        y2 = np.array([0, 1, 1, 0] * 10)
+        A1 = np.array([0, 1] * 20)
+        A2 = np.array([0, 0, 1, 1] * 10)
+        expgrad = ExponentiatedGradient(
+            LogisticRegression(random_state=0),
+            DemographicParity(),
+            nu=nu,
+            run_linprog_step=run_linprog_step,
+        )
+        fresh = clone(expgrad)
+
+        expgrad.fit(X, y1, sensitive_features=A1)
+        assert expgrad.nu == nu
+        assert clone(expgrad).nu == nu
+        first_nu = expgrad.nu_
+
+        expgrad.fit(X, y2, sensitive_features=A2)
+        fresh.fit(X, y2, sensitive_features=A2)
+        assert expgrad.nu == fresh.nu == nu
+        assert expgrad.nu_ == fresh.nu_
+        if nu is None:
+            assert first_nu == 0.0
+            assert expgrad.nu_ > 0.0
+        else:
+            assert expgrad.nu_ == nu
+        for attr in ("last_iter_", "best_iter_", "best_gap_", "n_oracle_calls_"):
+            assert getattr(expgrad, attr) == getattr(fresh, attr)
+        pd.testing.assert_series_equal(expgrad.weights_, fresh.weights_)
+        pd.testing.assert_frame_equal(expgrad.lambda_vecs_EG_, fresh.lambda_vecs_EG_)
+        pd.testing.assert_frame_equal(expgrad.lambda_vecs_LP_, fresh.lambda_vecs_LP_)
+        np.testing.assert_array_equal(expgrad._pmf_predict(X), fresh._pmf_predict(X))
+        np.testing.assert_array_equal(
+            expgrad.predict(X, random_state=0), fresh.predict(X, random_state=0)
+        )
+
     def test_single_y_value(self):
         # Setup with data designed to result in "all single class"
         # at some point in the grid
@@ -1161,7 +1202,7 @@ class TestExponentiatedGradientSmoke:
     def _assert_expgrad_state(self, expgrad, data):
         n_predictors = len(expgrad.predictors_)
         assert expgrad.best_gap_ == pytest.approx(data["best_gap"], abs=_PRECISION)
-        assert expgrad.best_gap_ < expgrad.nu
+        assert expgrad.best_gap_ < expgrad.nu_
         assert expgrad.last_iter_ == data["last_iter"]
         assert expgrad.best_iter_ == data["best_iter"]
         assert expgrad.last_iter_ >= _MIN_ITER
