@@ -23,6 +23,13 @@ Breaking changes
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
+  and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, :code:`ZeroOneLoss` returned :code:`255` instead
+  of :code:`1` for each false positive: :pr:`1871` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
@@ -172,3 +179,9 @@ Other improvements
   :class:`~fairlearn.reductions.GridSearch` by computing the signed weights
   with :code:`Series.map` instead of a row-wise :code:`DataFrame.apply`:
   :pr:`1814` by :user:`Furqan Khan <furqan-khan07>`.
+
+* Augmented :class:`~fairlearn.reductions.ExponentiatedGradient` smoke and
+  consistency tests to independently verify disparity and error using
+  :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
+  self-validation, and added a fixed-seed randomized :code:`predict`
+  convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
