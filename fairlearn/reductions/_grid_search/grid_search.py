@@ -73,6 +73,11 @@ class GridSearch(BaseEstimator, MetaEstimatorMixin):
 
         .. versionadded:: 0.5.0
 
+    Attributes
+    ----------
+    predictors_ : list
+        Predictors fitted for the grid of Lagrange multipliers.
+
     """
 
     def __init__(

@@ -50,7 +50,7 @@ Bug fixes
 * :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and
   :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` correctly passthrough
   target :code:`y`, respec., sensitive features :code:`A` passed to :code:`.fit` if
-  :attr:`y_transform`, respec. :attr:`sf_transform`, is :code:`None`. They also
+  :code:`y_transform`, respec. :code:`sf_transform`, is :code:`None`. They also
   correctly apply the custom scikit learn transformers the user passes in.
   :pr:`1783` by :user:`Tahar Allouche <taharallouche>`.
 

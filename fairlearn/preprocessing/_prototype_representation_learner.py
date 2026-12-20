@@ -391,7 +391,7 @@ class PrototypeRepresentationLearner(ClassifierMixin, TransformerMixin, BaseEsti
 
         Raises
         ------
-        NotFittedError
+        sklearn.exceptions.NotFittedError
             If the estimator is not fitted yet.
 
         ValueError
@@ -426,7 +426,7 @@ class PrototypeRepresentationLearner(ClassifierMixin, TransformerMixin, BaseEsti
 
         Raises
         ------
-        NotFittedError
+        sklearn.exceptions.NotFittedError
             If the estimator is not fitted yet.
 
         ValueError

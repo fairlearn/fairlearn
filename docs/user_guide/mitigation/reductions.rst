@@ -678,7 +678,7 @@ Here is a short example of how to use :class:`GridSearch` with :class:`Demograph
     >>> y_pred = mitigator.predict(X)
 
 The full collection of predictors generated during the search is available
-via the :attr:`GridSearch.predictors_` attribute, allowing users to manually
+via the :code:`predictors_` attribute, allowing users to manually
 explore the Pareto front of models.
 
 
@@ -690,8 +690,8 @@ satisfy fairness constraints without needing access to sensitive features at dep
 This algorithm creates a sequence of re-weighted datasets and retrains the
 wrapped classifier on each of these datasets.
 The learned solution is a probability distribution over these predictors,
-represented by the :attr:`ExponentiatedGradient.predictors_` and
-:attr:`ExponentiatedGradient.weights_` attributes. Consequently,
+represented by the :code:`predictors_` and
+:code:`weights_` attributes. Consequently,
 :meth:`ExponentiatedGradient.predict` is randomized, and repeated calls may
 return different labels. Pass ``random_state`` to ``predict``, as shown below,
 to make evaluation and examples reproducible.

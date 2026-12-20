@@ -24,4 +24,4 @@ test-deprecation:
 	$(PYTEST) -Werror::DeprecationWarning -Werror::FutureWarning ./test/unit
 
 doc:
-	$(SPHINX) -v -b html -n -j auto docs docs/_build/html
+	$(SPHINX) -v -b html -n -W --keep-going -j auto docs docs/_build/html

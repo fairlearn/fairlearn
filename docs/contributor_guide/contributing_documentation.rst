@@ -70,7 +70,7 @@ directory:
 .. prompt:: bash
 
     uv run --locked --no-default-groups --group docs python -m sphinx \
-        -v -b html -n -j auto docs docs/_build/html
+        -v -b html -n -W --keep-going -j auto docs docs/_build/html
 
 or use the shortcut:
 
@@ -81,6 +81,18 @@ or use the shortcut:
 This will generate the website in the directory mentioned at the end of the
 command. Rerunning this after making changes to individual files only
 rebuilds the changed pages, so the build time should be a lot shorter.
+
+Both HTML and CircleCI doctest builds treat Sphinx warnings as errors.
+``--keep-going`` lets Sphinx finish rendering pages and report all warnings before
+returning a failing exit code. CircleCI still publishes the rendered HTML as
+artifacts when a warning causes the build to fail.
+
+Fix unresolved references at their source rather than suppressing reference warnings.
+Use fully qualified public names for links to third-party types and exceptions.
+Use inline code for descriptive type words, literal values, and names that have
+no documentation target. Fitted attributes should also be described in the
+estimator's ``Attributes`` section. Do not edit generated API reference pages;
+update the original docstring instead.
 
 You can check that the document(s) render properly by inspecting the HTML with
 the following commands:

@@ -107,6 +107,14 @@ numpydoc_show_class_members = False
 numpydoc_xref_param_type = True
 numpydoc_xref_ignore = "all"
 numpydoc_xref_aliases = {
+    "Ignored": "``Ignored``",
+    "Scalar": "``Scalar``",
+    "estimator": "``estimator``",
+    "optional": "``optional``",
+    "vector": "``vector``",
+    '{"default", "pandas", "polars"}, default=None': (
+        '``{"default", "pandas", "polars"}``, default ``None``'
+    ),
     "BaseEstimator": "sklearn.base.BaseEstimator",
     "Bunch": "sklearn.utils.Bunch",
     "DataFrame": "pandas.DataFrame",
@@ -132,6 +140,18 @@ numpydoc_xref_aliases = {
     "sklearn.pipeline.Pipeline": ":class:`sklearn.pipeline.Pipeline`",
     "sklearn.utils.Bunch": ":class:`sklearn.utils.Bunch`",
 }
+
+
+def typehints_fixup_module_name(module):
+    """Link pandas annotations to public rather than implementation modules."""
+    if module in {
+        "pandas.core.series",
+        "pandas.core.frame",
+        "pandas.core.indexes.base",
+        "pandas.core.indexes.multi",
+    }:
+        return "pandas"
+    return module
 
 
 # List of patterns, relative to source directory, that match files and

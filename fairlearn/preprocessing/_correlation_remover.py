@@ -22,7 +22,7 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
     .. versionadded:: 0.6.0
 
     .. versionchanged:: 0.8.0
-        Added the :attr:`n_features_in_` and :attr:`feature_names_in_` attributes.
+        Added the :code:`n_features_in_` and :code:`feature_names_in_` attributes.
 
     .. versionchanged:: 0.12.0
         The estimator became fully :code:`scikit-learn` compatible.
@@ -35,6 +35,14 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
     alpha : float, default=1
         Parameter to control how much to filter. For alpha=1.0 we filter out
         all information, while for alpha=0.0 we don't apply any.
+
+    Attributes
+    ----------
+    n_features_in_ : int
+        Number of features seen during ``fit``.
+    feature_names_in_ : numpy.ndarray of str
+        Names of features seen during ``fit``. Defined only when the input
+        has feature names that are all strings.
 
     Notes
     -----
@@ -182,7 +190,7 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
 
         Raises
         ------
-        NotFittedError
+        sklearn.exceptions.NotFittedError
             If the estimator has not been fitted yet.
         ValueError
             If the number of features in ``X`` differs from the number seen
@@ -233,7 +241,7 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
 
         Raises
         ------
-        NotFittedError
+        sklearn.exceptions.NotFittedError
             If the estimator has not been fitted yet.
         ValueError
             If ``input_features`` does not match the features seen during ``fit``.
