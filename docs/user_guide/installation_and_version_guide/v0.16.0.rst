@@ -1,13 +1,22 @@
 v0.16.0
 =======
 
-.. note::
+Summary
+-------
 
-   v0.16.0 is not yet released. This page reflects changes on the current
-   :code:`main` branch that will eventually be a part of v0.16.0.
+This release corrects loss calculations and error rate parity constraints
+for unsigned integer inputs and fixes true- and false-positive rate parity
+constraints when control features are supplied. It fixes threshold selection
+at the tolerance boundary in :class:`~fairlearn.postprocessing.ThresholdOptimizer`
+and aligns bootstrap confidence intervals with their plotted groups.
 
-New features
-------------
+**Compatibility changes.** Reductions constraints reject missing group values,
+and group ROC plots reject missing sensitive feature values.
+:class:`~fairlearn.metrics.MetricFrame` requires scalar, non-floating values
+for sensitive and control features.
+:class:`~fairlearn.postprocessing.ThresholdOptimizer` raises a
+:code:`ValueError` for missing sensitive feature values or groups that were
+absent during fitting.
 
 Bug fixes
 ---------
@@ -25,8 +34,13 @@ Bug fixes
   of :code:`1` for each false positive: :pr:`1871` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
+* :class:`~fairlearn.reductions.ErrorRateParity` computes the correct
+  constraint violations and signed weights for unsigned integer labels:
+  :pr:`1859` by :user:`ApacheWang`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
-  minimum by using its stable dataframe-construction API.
+  minimum by using its stable dataframe-construction API: :pr:`1826` by
+  :user:`Roman Lutz <romanlutz>`.
 
 * :class:`~fairlearn.metrics.MetricFrame` raises a clear :code:`ValueError`
   for an empty dataset instead of a numpy
@@ -38,27 +52,27 @@ Bug fixes
   :code:`Series.at`, and boolean basis flags are initialized with boolean dtype.
   This avoids pandas 3.1 deprecation warnings without suppressing warnings:
   :pr:`1801` by :user:`nawaaaaaAaar`.
+
 * :class:`~fairlearn.postprocessing.ThresholdOptimizer` with :code:`tol` no
   longer excludes thresholds whose constraint values are exactly :code:`tol`
-  apart because of floating point error, and now raises a :code:`ValueError`
-  if :code:`tol` is not :code:`None` or a non-negative number. Relaxed-constraint
-  plots place the legend below the axes instead of covering the curves: :pr:`1794` by
+  apart because of floating point error. It accepts :code:`None` or a finite,
+  non-negative real number for :code:`tol` and raises a :code:`ValueError`
+  for invalid values, including booleans. Relaxed-constraint plots place the
+  legend below the axes: :pr:`1794` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
-* The mitigation techniques in :mod:`fairlearn.reductions`,
-  :mod:`fairlearn.postprocessing` and :mod:`fairlearn.preprocessing` now raise
-  a :code:`ValueError` when :code:`sensitive_features` or
-  :code:`control_features` contain missing values. Previously, a :code:`None`
-  value was silently left out of the groups used by the reductions
-  constraints: :pr:`1792` by
+* Reductions moments, :class:`~fairlearn.postprocessing.ThresholdOptimizer`,
+  and :class:`~fairlearn.preprocessing.PrototypeRepresentationLearner` raise
+  a :code:`ValueError` for missing sensitive feature values. Reductions
+  moments that accept control features also reject missing control feature
+  values: :pr:`1792` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
-* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and
-  :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` correctly passthrough
-  target :code:`y`, respec., sensitive features :code:`A` passed to :code:`.fit` if
-  :attr:`y_transform`, respec. :attr:`sf_transform`, is :code:`None`. They also
-  correctly apply the custom scikit learn transformers the user passes in.
-  :pr:`1783` by :user:`Tahar Allouche <taharallouche>`.
+* :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` correctly
+  handles pass-through and custom scikit-learn transformers for the target
+  and sensitive features. The fix also restores target pass-through in
+  :class:`~fairlearn.adversarial.AdversarialFairnessRegressor`: :pr:`1783` by
+  :user:`Tahar Allouche <taharallouche>`.
 
 * Fixed :class:`~fairlearn.reductions.TruePositiveRateParity` and
   :class:`~fairlearn.reductions.FalsePositiveRateParity` with :code:`control_features`.
@@ -67,7 +81,8 @@ Bug fixes
   among those rows, and passing a control feature added a false (or true) positive rate
   parity constraint that the user did not ask for: :pr:`1747` by :user:`breken-ai`.
 
-* Bootstrap confidence intervals in :func:`~fairlearn.metrics._plotter.plot_metric_frame`
+* Bootstrap confidence intervals in
+  :func:`plot_metric_frame <fairlearn.metrics._plotter.plot_metric_frame>`
   are aligned with the plotted groups when a group is absent from all bootstrap
   samples. Such groups retain their metric values with unavailable intervals:
   :pr:`1787` by :user:`Zhe Chen <zhechen-cs>`.
@@ -78,15 +93,18 @@ Bug fixes
 
 * :func:`~fairlearn.metrics.plot_model_comparison` accepts omitted
   :code:`sensitive_features` when both metrics can be evaluated without them.
-  Fairness metrics that require sensitive features still reject missing values:
-  :pr:`1788` by :user:`Zhe Chen <zhechen-cs>`.
-* :func:`~fairlearn.metrics.plot_model_comparison` raises a clear
-  :class:`ValueError` directing users to provide :code:`sensitive_features`
-  when a derived fairness metric needs group data: :pr:`1793`.
+  It raises a :code:`ValueError` if a derived fairness metric is used without
+  sensitive features: :pr:`1788` by :user:`Zhe Chen <zhechen-cs>` and
+  :pr:`1793` by :user:`Vamsi-2581`.
+
+* :func:`~fairlearn.metrics.plot_model_comparison` names :code:`point_labels`
+  and reports its actual type when the argument has an unsupported type:
+  :pr:`1781` by :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 * :meth:`~fairlearn.metrics.MetricFrame.difference` and
   :meth:`~fairlearn.metrics.MetricFrame.ratio` with :code:`method="to_overall"`
-  now set non-scalar metrics to NaN when :code:`errors="coerce"`, and raise the
-  non-scalar error when :code:`errors="raise"`, as with
+  now set non-scalar metric results to NaN when :code:`errors="coerce"` and
+  raise :code:`ValueError` when :code:`errors="raise"`, as with
   :code:`method="between_groups"`: :pr:`1786` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
@@ -100,9 +118,10 @@ Bug fixes
   of features: :pr:`1765` by
   :user:`J Ganesh Kumar Reddy <Ganesh1729-ui>`.
 
-* Fixed :code:`solve_linprog` so that failures reported by SciPy's linear
-  programming solver raise a :code:`RuntimeError` instead of allowing invalid
-  solver output to propagate: :pr:`1715` by :user:`Roman Lutz <romanlutz>`.
+* :class:`~fairlearn.reductions.ExponentiatedGradient` raises a
+  :code:`RuntimeError` when SciPy's linear programming solver reports a
+  failure: :pr:`1715` by :user:`Roman Lutz <romanlutz>`.
+
 * :func:`~fairlearn.metrics.plot_roc_curve_by_group` now raises a
   :code:`ValueError` naming the offending feature when a sensitive feature
   contains missing values, consistent with
@@ -123,10 +142,29 @@ Documentation
   Zhang et al. (2018) with
   :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`: :pr:`1833` by
   :user:`quinnarnold <quinnarnold>`.
+
+* Added a guide and gallery example for plotting
+  :class:`~fairlearn.metrics.MetricFrame` results with control features:
+  :pr:`1807` by :user:`Shreya Boyane <Sonica-B>`.
+
+* Expanded the guidance on identifying stakeholders in fairness assessments:
+  :pr:`1723` by :user:`Quinn Arnold <quinnarnold>`.
+
+* Documented how reductions moments serve as objectives or constraints and
+  how :class:`~fairlearn.reductions.ExponentiatedGradient` randomizes
+  predictions: :pr:`1717` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>` and :pr:`1795` by
+  :user:`Roman Lutz <romanlutz>`.
+
+* Added :code:`/stable/` documentation links that redirect to the latest
+  release's documentation while preserving page paths: :pr:`1770` by
+  :user:`BALOGUN DAVID TAIWO <BALOGUN-DAVID>`.
+
 * Corrected the default :code:`pos_label` descriptions for
   :func:`~fairlearn.metrics.true_positive_rate`, :func:`~fairlearn.metrics.true_negative_rate`,
   :func:`~fairlearn.metrics.false_positive_rate`, and :func:`~fairlearn.metrics.false_negative_rate`:
   :pr:`1763` by :user:`Ganesh1729-ui`.
+
 * Added :code:`versionadded` directives to the reductions moment classes
   (:class:`~fairlearn.reductions.Moment`, :class:`~fairlearn.reductions.DemographicParity`,
   :class:`~fairlearn.reductions.EqualizedOdds`, :class:`~fairlearn.reductions.UtilityParity`,
@@ -137,11 +175,13 @@ Documentation
   when each entered the public API (v0.3.0, v0.5.0, and v0.13.0 for
   :class:`~fairlearn.reductions.MeanLoss`): :pr:`1767` by
   :user:`Peace Amhanesi <amhanesipeace>`.
+
 * Added a :code:`versionchanged` directive to the
   :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` API reference,
   documenting the v0.11.0 :code:`scikit-learn` compatibility overhaul and the
   new :code:`classes_` attribute: :pr:`1767` by
   :user:`Peace Amhanesi <amhanesipeace>`.
+
 * Documented the parameters and return values of :code:`gamma`, :code:`bound`,
   :code:`project_lambda`, and :code:`signed_weights` on
   :class:`~fairlearn.reductions.Moment`: :pr:`1751` by
@@ -153,7 +193,8 @@ Other improvements
 * Standardized development environments on :code:`uv sync` and :code:`uv run`,
   with tests, docs, and tooling dependency groups and a committed development
   lockfile. Minimum, latest, minimal-installation, and nightly compatibility
-  tests continue to resolve dependencies independently.
+  tests continue to resolve dependencies independently: :pr:`1826` by
+  :user:`Roman Lutz <romanlutz>`.
 
 * Added validation and documentation requiring scalar, non-floating entries for
   :class:`~fairlearn.metrics.MetricFrame` sensitive and control features:
@@ -180,6 +221,7 @@ Other improvements
   :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
   self-validation, and added a fixed-seed randomized :code:`predict`
   convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
+
 * Added a nightly workflow that runs the test suite of the latest release on
   PyPI against the newest versions of its dependencies, so that breakages in
   the released version are caught early: :pr:`1809` by
