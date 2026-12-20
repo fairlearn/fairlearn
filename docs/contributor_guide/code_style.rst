@@ -40,6 +40,10 @@ defined in the `pyproject.toml <https://github.com/fairlearn/fairlearn/blob/main
 The installation instructions are described in step 6
 of `"Contributing a Pull Request" <https://fairlearn.org/main/contributor_guide/development_process.html#contributing-a-pull-request>`_ .
 
+The hooks also validate TOML files and reject Python debugger imports and
+breakpoints. Run ``pre-commit run check-toml --all-files`` and
+``pre-commit run debug-statements --all-files`` to check these separately.
+
 Considerations for new methods
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
