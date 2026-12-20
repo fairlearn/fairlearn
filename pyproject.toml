@@ -83,6 +83,10 @@ tooling = [
     "build",
     "pre-commit",
 ]
+typing = [
+    "ty==0.0.107",
+    "pandas-stubs==2.3.3.260113",
+]
 
 [tool.setuptools.dynamic]
 version = { attr = "fairlearn.__version__" }
@@ -115,6 +119,16 @@ markers = [
     "narwhals: tests that involve dataframe logic backed by Narwhals (deselect with '-m \"not narwhals\"')",
     "mpl_image_compare: tests that require 'pytest-mpl' to be installed",
     "openml: tests that download datasets from OpenML (deselect with '-m \"not openml\"')",
+]
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+include = [
+    "fairlearn/metrics/_annotated_metric_function.py",
+    "fairlearn/metrics/_bootstrap.py",
+    "fairlearn/metrics/_disaggregated_result.py",
 ]
 
 [tool.coverage.run]
