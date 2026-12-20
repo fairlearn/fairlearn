@@ -8,7 +8,18 @@ import pandas as pd
 import pytest
 from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error, zero_one_loss
 
+from fairlearn.metrics import (
+    MetricFrame,
+    demographic_parity_difference,
+    equal_opportunity_difference,
+    equalized_odds_difference,
+    false_negative_rate,
+    false_positive_rate,
+    selection_rate,
+    true_positive_rate,
+)
 from fairlearn.reductions import (
     AbsoluteLoss,
     BoundedGroupLoss,
@@ -29,6 +40,142 @@ from .simple_learners import LeastSquaresBinaryClassifierLearner, LeastSquaresRe
 from .test_utilities import _get_data
 
 _PRECISION = 1e-5
+
+
+def _stack_weighted_predictions(expgrad, X, y, sensitive_features):
+    """Expand active ensemble predictors into a sample-weighted prediction array."""
+    active_indices = [idx for idx, weight in expgrad.weights_.items() if weight > 0]
+    active_weights = np.array([expgrad.weights_[idx] for idx in active_indices], dtype=float)
+    y_arr = np.asarray(y)
+    sf_arr = np.asarray(sensitive_features)
+    y_true_stacked = np.tile(y_arr, len(active_indices))
+    y_pred_stacked = np.concatenate(
+        [np.asarray(expgrad.predictors_[idx].predict(X)) for idx in active_indices]
+    )
+    sf_stacked = np.tile(sf_arr, len(active_indices))
+    sw_stacked = np.repeat(active_weights, len(y_arr))
+    return y_true_stacked, y_pred_stacked, sf_stacked, sw_stacked
+
+
+def _compute_classification_metrics_disparity(
+    constraint_class,
+    y_true,
+    y_pred,
+    sensitive_features,
+    sample_weight=None,
+    ratio=None,
+):
+    """Compute disparity independently using fairlearn.metrics."""
+    if ratio is None:
+        if constraint_class is DemographicParity:
+            return float(
+                demographic_parity_difference(
+                    y_true,
+                    y_pred,
+                    sensitive_features=sensitive_features,
+                    method="to_overall",
+                    sample_weight=sample_weight,
+                )
+            )
+        if constraint_class is EqualizedOdds:
+            return float(
+                equalized_odds_difference(
+                    y_true,
+                    y_pred,
+                    sensitive_features=sensitive_features,
+                    method="to_overall",
+                    sample_weight=sample_weight,
+                )
+            )
+        if constraint_class is TruePositiveRateParity:
+            return float(
+                equal_opportunity_difference(
+                    y_true,
+                    y_pred,
+                    sensitive_features=sensitive_features,
+                    method="to_overall",
+                    sample_weight=sample_weight,
+                )
+            )
+        if constraint_class is FalsePositiveRateParity:
+            mf = MetricFrame(
+                metrics=false_positive_rate,
+                y_true=y_true,
+                y_pred=y_pred,
+                sensitive_features=sensitive_features,
+                sample_params={"sample_weight": sample_weight},
+            )
+            return float(mf.difference(method="to_overall"))
+        if constraint_class is ErrorRateParity:
+            mf = MetricFrame(
+                metrics=zero_one_loss,
+                y_true=y_true,
+                y_pred=y_pred,
+                sensitive_features=sensitive_features,
+                sample_params={"sample_weight": sample_weight},
+            )
+            return float(mf.difference(method="to_overall"))
+        raise ValueError(f"Unsupported constraint class: {constraint_class}")
+
+    if constraint_class is DemographicParity:
+        metrics = selection_rate
+        sample_params = {"sample_weight": sample_weight}
+    elif constraint_class is EqualizedOdds:
+        metrics = {"tpr": true_positive_rate, "fpr": false_positive_rate}
+        sample_params = {
+            "tpr": {"sample_weight": sample_weight},
+            "fpr": {"sample_weight": sample_weight},
+        }
+    elif constraint_class is TruePositiveRateParity:
+        metrics = true_positive_rate
+        sample_params = {"sample_weight": sample_weight}
+    elif constraint_class is FalsePositiveRateParity:
+        metrics = false_positive_rate
+        sample_params = {"sample_weight": sample_weight}
+    elif constraint_class is ErrorRateParity:
+        metrics = zero_one_loss
+        sample_params = {"sample_weight": sample_weight}
+    else:
+        raise ValueError(f"Unsupported constraint class: {constraint_class}")
+
+    mf = MetricFrame(
+        metrics=metrics,
+        y_true=y_true,
+        y_pred=y_pred,
+        sensitive_features=sensitive_features,
+        sample_params=sample_params,
+    )
+    pos_violation = np.max((ratio * mf.by_group - mf.overall).to_numpy())
+    neg_violation = np.max((ratio * mf.overall - mf.by_group).to_numpy())
+    return float(max(pos_violation, neg_violation))
+
+
+def _compute_classification_metrics_error(objective_moment, y_true, y_pred, sample_weight=None):
+    """Compute overall (optionally cost-weighted) classification error using metrics."""
+    if objective_moment.fp_cost == 1.0 and objective_moment.fn_cost == 1.0:
+        return float(zero_one_loss(y_true, y_pred, sample_weight=sample_weight))
+    p_pos = float(np.average(np.asarray(y_true) == 1, weights=sample_weight))
+    p_neg = 1.0 - p_pos
+    fpr = false_positive_rate(y_true, y_pred, sample_weight=sample_weight) if p_neg > 0 else 0.0
+    fnr = false_negative_rate(y_true, y_pred, sample_weight=sample_weight) if p_pos > 0 else 0.0
+    return float(objective_moment.fp_cost * p_neg * fpr + objective_moment.fn_cost * p_pos * fnr)
+
+
+def _make_regression_loss_metric(loss):
+    """Build an independent sklearn-based clipped loss metric matching a reduction loss."""
+    if isinstance(loss, SquareLoss):
+        return lambda y_true, y_pred, sample_weight=None: mean_squared_error(
+            np.clip(y_true, loss.min_val, loss.max_val),
+            np.clip(y_pred, loss.min_val, loss.max_val),
+            sample_weight=sample_weight,
+        )
+    if isinstance(loss, AbsoluteLoss):
+        return lambda y_true, y_pred, sample_weight=None: mean_absolute_error(
+            np.clip(y_true, loss.min_val, loss.max_val),
+            np.clip(y_pred, loss.min_val, loss.max_val),
+            sample_weight=sample_weight,
+        )
+    raise ValueError(f"Unsupported loss type: {type(loss)}")
 
 
 class TestExponentiatedGradientSmoke:
@@ -836,8 +983,8 @@ class TestExponentiatedGradientSmoke:
         objective_moment = deepcopy(data["objective"]) if "objective" in data else ErrorRate()
 
         # Create Exponentiated Gradient object with a copy of the constraint.
-        # The original disparity_moment object is used for validation, so the
-        # assumption is that the moment logic is correct in these tests.
+        # Results are checked both against the original Moment objects (for
+        # internal consistency) and independently using fairlearn.metrics.
         expgrad = ExponentiatedGradient(
             learner,
             constraints=deepcopy(disparity_moment),
@@ -862,6 +1009,21 @@ class TestExponentiatedGradientSmoke:
         assert disparity == pytest.approx(data["disp"], abs=_PRECISION)
         assert error == pytest.approx(data["error"], abs=_PRECISION)
 
+        y_true_s, y_pred_s, sf_s, sw_s = _stack_weighted_predictions(expgrad, X, y, A)
+        metrics_disparity = _compute_classification_metrics_disparity(
+            data["constraint_class"],
+            y_true_s,
+            y_pred_s,
+            sf_s,
+            sample_weight=sw_s,
+            ratio=data.get("ratio"),
+        )
+        metrics_error = _compute_classification_metrics_error(
+            objective_moment, y_true_s, y_pred_s, sample_weight=sw_s
+        )
+        assert metrics_disparity == pytest.approx(data["disp"], abs=_PRECISION)
+        assert metrics_error == pytest.approx(data["error"], abs=_PRECISION)
+
     @pytest.mark.parametrize("testdata", smoke_test_data)
     def test_smoke(self, testdata):
         self.run_smoke_test_binary_classification(testdata)
@@ -878,8 +1040,8 @@ class TestExponentiatedGradientSmoke:
         )
 
         # Create Exponentiated Gradient object with a copy of the constraint.
-        # The original disparity_moment object is used for validation, so the
-        # assumption is that the moment logic is correct in these tests.
+        # Results are checked both against the original Moment objects (for
+        # internal consistency) and independently using fairlearn.metrics.
         expgrad = ExponentiatedGradient(
             learner,
             constraints=deepcopy(disparity_moment),
@@ -895,11 +1057,13 @@ class TestExponentiatedGradientSmoke:
         self._assert_expgrad_state(expgrad, data)
 
         # check all predictors
+        loss_metric = _make_regression_loss_metric(data["loss"])
+        pmf_preds = expgrad._pmf_predict(X)
         disparity_moment.load_data(X, y, sensitive_features=A)
         for i in range(len(expgrad.predictors_)):
 
             def Q(X, i=i):
-                return expgrad._pmf_predict(X)[i]
+                return pmf_preds[i]
 
             default_objective = MeanLoss(data["loss"])
             default_objective.load_data(X, y, sensitive_features=A)
@@ -909,7 +1073,34 @@ class TestExponentiatedGradientSmoke:
             assert error == pytest.approx(data["error"][i], abs=_PRECISION)
             assert expgrad.weights_[i] == pytest.approx(data["weights"][i], abs=_PRECISION)
 
+            mf = MetricFrame(
+                metrics=loss_metric,
+                y_true=y,
+                y_pred=pmf_preds[i],
+                sensitive_features=A,
+            )
+            assert mf.group_max() == pytest.approx(data["disp"][i], abs=_PRECISION)
+            assert mf.overall == pytest.approx(data["error"][i], abs=_PRECISION)
+
         assert sum(expgrad.weights_) == pytest.approx(1, abs=_PRECISION)
+
+        # Verify the weighted ensemble prediction distribution via MetricFrame
+        y_true_s, y_pred_s, sf_s, sw_s = _stack_weighted_predictions(expgrad, X, y, A)
+        mf_ensemble = MetricFrame(
+            metrics=loss_metric,
+            y_true=y_true_s,
+            y_pred=y_pred_s,
+            sensitive_features=sf_s,
+            sample_params={"sample_weight": sw_s},
+        )
+        expected_ensemble_error = sum(
+            expgrad.weights_[i] * data["error"][i] for i in range(len(expgrad.predictors_))
+        )
+        weighted_max_disp = sum(
+            expgrad.weights_[i] * data["disp"][i] for i in range(len(expgrad.predictors_))
+        )
+        assert mf_ensemble.overall == pytest.approx(expected_ensemble_error, abs=_PRECISION)
+        assert mf_ensemble.group_max() <= weighted_max_disp + _PRECISION
 
     @pytest.mark.parametrize(
         "Constraints",
@@ -1022,9 +1213,26 @@ class TestExponentiatedGradientSmoke:
 
             objective_eval = deepcopy(objective_moment)
             objective_eval.load_data(X, y, sensitive_features=A)
-            total_error = objective_eval.gamma(Q).iloc[0] * len(y)
+            error = objective_eval.gamma(Q).iloc[0]
+            total_error = error * len(y)
+
+            y_true_s, y_pred_s, sf_s, sw_s = _stack_weighted_predictions(expgrad, X, y, A)
+            metrics_disparity = _compute_classification_metrics_disparity(
+                EqualizedOdds,
+                y_true_s,
+                y_pred_s,
+                sf_s,
+                sample_weight=sw_s,
+                ratio=ratio,
+            )
+            metrics_error = _compute_classification_metrics_error(
+                objective_moment, y_true_s, y_pred_s, sample_weight=sw_s
+            )
+            assert metrics_disparity == pytest.approx(disparity, abs=_PRECISION)
+            assert metrics_error == pytest.approx(error, abs=_PRECISION)
+
             results[method] = {
-                "error": objective_eval.gamma(Q).iloc[0],
+                "error": error,
                 "total_error": total_error,
                 "disp": disparity,
                 "n_predictors": len(expgrad.predictors_),
@@ -1036,6 +1244,52 @@ class TestExponentiatedGradientSmoke:
             }
 
         self._assert_expgrad_two_states(results["costs"], results["sampling"])
+
+    @pytest.mark.parametrize(
+        "constraint_class",
+        [
+            DemographicParity,
+            EqualizedOdds,
+            TruePositiveRateParity,
+            FalsePositiveRateParity,
+            ErrorRateParity,
+        ],
+    )
+    def test_predict_metrics_convergence(self, constraint_class):
+        X, y, A = _get_data(A_two_dim=False)
+        eps = 0.05
+        expgrad = ExponentiatedGradient(
+            LeastSquaresBinaryClassifierLearner(),
+            constraints=constraint_class(difference_bound=eps),
+            eps=eps,
+        )
+        expgrad.fit(X, y, sensitive_features=A)
+
+        y_true_s, y_pred_s, sf_s, sw_s = _stack_weighted_predictions(expgrad, X, y, A)
+        expected_disparity = _compute_classification_metrics_disparity(
+            constraint_class, y_true_s, y_pred_s, sf_s, sample_weight=sw_s
+        )
+        expected_error = _compute_classification_metrics_error(
+            ErrorRate(), y_true_s, y_pred_s, sample_weight=sw_s
+        )
+
+        rng = np.random.RandomState(42)
+        n_draws = 500
+        y_true_draws = np.tile(np.asarray(y), n_draws)
+        y_pred_draws = np.concatenate(
+            [expgrad.predict(X, random_state=rng) for _ in range(n_draws)]
+        )
+        sf_draws = np.tile(np.asarray(A), n_draws)
+
+        empirical_disparity = _compute_classification_metrics_disparity(
+            constraint_class, y_true_draws, y_pred_draws, sf_draws
+        )
+        empirical_error = _compute_classification_metrics_error(
+            ErrorRate(), y_true_draws, y_pred_draws
+        )
+
+        assert empirical_disparity == pytest.approx(expected_disparity, abs=0.03)
+        assert empirical_error == pytest.approx(expected_error, abs=0.03)
 
     def _assert_expgrad_two_states(self, state1, state2):
         assert state1["total_error"] == pytest.approx(state2["total_error"], abs=_PRECISION)

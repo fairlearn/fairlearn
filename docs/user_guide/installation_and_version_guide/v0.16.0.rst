@@ -16,6 +16,19 @@ Bug fixes
   names that coincide with internal metric input columns, such as :code:`y_true`,
   :code:`y_pred`, or a sample-weight column, without overwriting those inputs.
 
+* :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, each false positive was wrapped around to
+  :code:`255` and counted as a false negative: :pr:`1868` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+  
+* :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
+  and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, :code:`ZeroOneLoss` returned :code:`255` instead
+  of :code:`1` for each false positive: :pr:`1871` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 * Restored postprocessing compatibility with the declared Narwhals 1.14.0
   minimum by using its stable dataframe-construction API.
 
@@ -44,7 +57,7 @@ Bug fixes
   constraints: :pr:`1792` by
   :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
-* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and 
+* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` and
   :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` correctly passthrough
   target :code:`y`, respec., sensitive features :code:`A` passed to :code:`.fit` if
   :attr:`y_transform`, respec. :attr:`sf_transform`, is :code:`None`. They also
@@ -110,6 +123,10 @@ Bug fixes
 Documentation
 -------------
 
+* Added a gallery example that reproduces the toy experiment from
+  Zhang et al. (2018) with
+  :class:`~fairlearn.adversarial.AdversarialFairnessClassifier`: :pr:`1833` by
+  :user:`quinnarnold <quinnarnold>`.
 * Corrected the default :code:`pos_label` descriptions for
   :func:`~fairlearn.metrics.true_positive_rate`, :func:`~fairlearn.metrics.true_negative_rate`,
   :func:`~fairlearn.metrics.false_positive_rate`, and :func:`~fairlearn.metrics.false_negative_rate`:
@@ -161,3 +178,13 @@ Other improvements
   :class:`~fairlearn.reductions.GridSearch` by computing the signed weights
   with :code:`Series.map` instead of a row-wise :code:`DataFrame.apply`:
   :pr:`1814` by :user:`Furqan Khan <furqan-khan07>`.
+
+* Augmented :class:`~fairlearn.reductions.ExponentiatedGradient` smoke and
+  consistency tests to independently verify disparity and error using
+  :mod:`fairlearn.metrics` rather than relying solely on :code:`Moment.gamma`
+  self-validation, and added a fixed-seed randomized :code:`predict`
+  convergence test: :pr:`1836` by :user:`TobisawaMisakii`.
+* Added a nightly workflow that runs the test suite of the latest release on
+  PyPI against the newest versions of its dependencies, so that breakages in
+  the released version are caught early: :pr:`1809` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.

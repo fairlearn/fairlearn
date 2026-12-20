@@ -1,5 +1,8 @@
 name: test-other-ml
 
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:
@@ -23,22 +26,13 @@ jobs:
       baseDir: test_othermlpackages
       condaEnv: test-conda-env
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ inputs.python }}
-      - uses: astral-sh/setup-uv@v10.3.0
-      - name: Get commit date
-        id: get_date
-        shell: bash
-        run: |
-          COMMIT_DATE=$(git show -s --format=%ct ${{ github.sha }})
-          CURRENT_DATE=$(date +%s)
-          AGE=$((CURRENT_DATE - COMMIT_DATE))
-          echo "AGE=$AGE" >> $GITHUB_OUTPUT
-          echo "AGE in seconds: $AGE"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Set up Conda environment
-        uses: conda-incubator/setup-miniconda@v4
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4
         with:
           miniconda-version: latest
           activate-environment: ${{ env.condaEnv }}
@@ -65,13 +59,13 @@ jobs:
           # Override the filterwarnings set in the TOML file
           python -v -m pytest -o filterwarnings=default --cov=fairlearn --cov-report=xml $baseDir/test_${{inputs.mlpackage}}.py
         name: Run ${{ inputs.mlpackage }} tests
-      - name: Upload coverage reports to Codecov with GitHub Action
-        if: ${{ steps.get_date.outputs.AGE < 172800 }} # 172800 = 48 * 3600
-        uses: codecov/codecov-action@v7
+      - name: Retain coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          env_vars: OS,PYTHON
-          fail_ci_if_error: true
-          files: ./coverage.xml
-          flags: unittests
-          name: codecov-umbrella
-          verbose: true
+          name: coverage-line-other-${{ inputs.mlpackage }}-${{ inputs.os }}-${{ inputs.python }}
+          path: |
+            .coverage
+            coverage.xml
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true

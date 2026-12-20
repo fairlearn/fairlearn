@@ -63,7 +63,7 @@ docs = [
     "pandas<3.0",
     "pypandoc",
     "sphinx>=8.3.0",
-    "sphinx-gallery==0.19.0",
+    "sphinx-gallery==0.22.1",
     "numpydoc",
     "pydata-sphinx-theme>=0.14.4",
     "sphinx-autodoc-typehints",
@@ -92,6 +92,7 @@ include = ["fairlearn*"]
 exclude = ["test*", "test_othermlpackages*"]
 
 [tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
 filterwarnings = [
     "error",
 
@@ -115,6 +116,13 @@ markers = [
     "mpl_image_compare: tests that require 'pytest-mpl' to be installed",
     "openml: tests that download datasets from OpenML (deselect with '-m \"not openml\"')",
 ]
+
+[tool.coverage.run]
+source = ["fairlearn"]
+relative_files = true
+
+[tool.coverage.paths]
+fairlearn = ["fairlearn", "*/fairlearn"]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
