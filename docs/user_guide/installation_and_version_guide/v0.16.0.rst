@@ -1,5 +1,4 @@
 v0.16.0
-=======
 
 .. note::
 
@@ -18,6 +17,12 @@ Bug fixes
   are rescaled before summing only when the weighted sum could overflow, so
   ordinary weights are unchanged: :pr:`1872` by
   :user:`prateekkumbar4546`.
+
+* :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
+  the labels and the predictions both have an unsigned integer dtype such as
+  :code:`np.uint8`. Previously, each false positive was wrapped around to
+  :code:`255` and counted as a false negative: :pr:`1868` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
 * :class:`~fairlearn.reductions.ZeroOneLoss`, :class:`~fairlearn.reductions.AbsoluteLoss`
   and :class:`~fairlearn.reductions.SquareLoss` compute the correct loss when
