@@ -40,6 +40,10 @@ defined in the `pyproject.toml <https://github.com/fairlearn/fairlearn/blob/main
 The installation instructions are described in step 6
 of `"Contributing a Pull Request" <https://fairlearn.org/main/contributor_guide/development_process.html#contributing-a-pull-request>`_ .
 
+The hooks also validate TOML files and reject Python debugger imports and
+breakpoints. Run ``pre-commit run check-toml --all-files`` and
+``pre-commit run debug-statements --all-files`` to check these separately.
+
 Type checking
 ^^^^^^^^^^^^^
 
@@ -84,7 +88,7 @@ If you are introducing new estimators to the Fairlearn, you must ensure the
 estimator is fully compatible with scikit-learn
 (defined `here <https://scikit-learn.org/stable/developers/develop.html>`_).
 For more resources on how to develop scikit-learn estimators, review this
-`post <https://tamaraatanasoska.github.io/learning/2025/01/15/week-2-2024.html>`_
+`post <https://tamaraatanasoska.github.io/learning/week-2-2024/>`_
 by one of the Fairlearn maintainers.
 
 The Fairlearn team is in the process of swapping out the ``pandas`` library for
