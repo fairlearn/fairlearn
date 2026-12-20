@@ -112,6 +112,20 @@ def test_weighted_metrics_do_not_overflow_on_huge_finite_weights():
     int_weights = np.array([2**62, 2**62], dtype=np.int64)
     assert metrics.selection_rate([0, 0], [1, 0], sample_weight=int_weights) == 0.5
 
+    # Accumulated integer weights and arbitrary precision integer weights.
+    accumulated = np.array([2**53] * 1025, dtype=np.int64)
+    assert metrics.mean_prediction([1] * 1025, [1] * 1025, sample_weight=accumulated) == 1.0
+    object_weights = [10**400, 10**400]
+    assert metrics.true_positive_rate([1, 0], [1, 0], sample_weight=object_weights) == 1.0
+    assert metrics.selection_rate([0, 0], [1, 0], sample_weight=object_weights) == 0.5
+
+    # Large predictions with large weights must not overflow the dot product.
+    assert metrics.mean_prediction([0, 0], [1e308, 1e308], sample_weight=huge) == 1e308
+    # Mixed magnitude weights keep the small weight contribution.
+    assert metrics.mean_prediction(
+        [0, 0], [0, 1e308], sample_weight=[1e308, 1.0]
+    ) == pytest.approx(1.0)
+
     # The derived fairness metrics inherit the fix through the base metrics.
     assert (
         metrics.demographic_parity_difference(
