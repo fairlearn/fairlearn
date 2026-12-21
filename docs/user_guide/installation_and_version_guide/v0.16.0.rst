@@ -101,6 +101,11 @@ Bug fixes
   and reports its actual type when the argument has an unsupported type:
   :pr:`1781` by :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
 
+* :func:`~fairlearn.metrics.plot_model_comparison` names :code:`axis_labels`
+  instead of the passed value in the error for an unsupported
+  :code:`axis_labels` type: :pr:`1881` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 * :meth:`~fairlearn.metrics.MetricFrame.difference` and
   :meth:`~fairlearn.metrics.MetricFrame.ratio` with :code:`method="to_overall"`
   now set non-scalar metric results to NaN when :code:`errors="coerce"` and
