@@ -1,5 +1,8 @@
 name: nightly
 
+permissions:
+  contents: read
+
 on:
   schedule:
     - cron: "0 8 * * *"
@@ -40,6 +43,12 @@ jobs:
       python: "3.14"
       codeCovPython: "3.13"
       sklearnNightly: true
+
+  latest-release:
+    uses: ./.github/workflows/test-latest-release.yml
+    with:
+      os: ubuntu-latest
+      python: "3.13"
 
   minimal-deps:
     strategy:
