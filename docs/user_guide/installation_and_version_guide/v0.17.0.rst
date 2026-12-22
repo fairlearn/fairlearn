@@ -1,0 +1,24 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :func:`~fairlearn.metrics.plot_model_comparison` names :code:`axis_labels`
+  instead of the passed value in the error for an unsupported
+  :code:`axis_labels` type: :pr:`1881` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
