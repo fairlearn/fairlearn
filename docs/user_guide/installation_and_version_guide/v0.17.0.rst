@@ -1,0 +1,28 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :func:`~fairlearn.metrics.equalized_odds_difference`,
+  :func:`~fairlearn.metrics.equalized_odds_ratio`,
+  :func:`~fairlearn.metrics.equal_opportunity_difference` and
+  :func:`~fairlearn.metrics.equal_opportunity_ratio` leave out a group whose
+  true positive rate (no positive labels) or false positive rate (no negative
+  labels) is undefined, and warn naming it. Previously such a group counted as
+  a rate of 0, so a classifier with every prediction correct could score an
+  equalized odds difference of 1: :pr:`1827` by :user:`WatchTree-19`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
