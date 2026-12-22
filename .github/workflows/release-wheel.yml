@@ -56,6 +56,8 @@ jobs:
   test-wheel:
     needs: build-wheel
     runs-on: ${{ matrix.os }}
+    env:
+      MPLBACKEND: Agg
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-15]
