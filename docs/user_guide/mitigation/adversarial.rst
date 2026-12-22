@@ -84,28 +84,27 @@ vector of real-valued scores, not the one-hot-encoded discrete prediction::
         adversary_model=adversary_model
     )
 
-For simple or exploratory use cases, Fairlearn provides a very basic neural
-network builder.
-Instead of a neural network model, it is possible to pass a list
-:math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-the number of nodes (if :math:`k_i` is an integer) or
-an activation function (if :math:`k_i` is a string) or
-a layer or activation function instance directly (if :math:`k_i` is
-a callable).
-However, the number of nodes in the input
-and output layer is automatically inferred from data, and the final
-activation function (such as softmax for categorical
-predictors) is also inferred from data.
-So, in the following example, the predictor model is
-a neural network with an input layer of
-the appropriate number of nodes, a hidden layer with 50 nodes and
-ReLU activations, and an output layer with an appropriate activation function.
-The appropriate function in case of classification will be softmax for one
-hot encoded :math:`Y` and sigmoid for binary :math:`Y`::
+The same works with PyTorch. For example, a predictor with one hidden layer of
+50 nodes and ReLU activations, and an adversary with one hidden layer of 3 nodes,
+for a binary target and a binary sensitive feature::
 
+    import torch
+
+    predictor_model = torch.nn.Sequential(
+        torch.nn.Linear(n_features, 50),
+        torch.nn.ReLU(),
+        torch.nn.Linear(50, 1),
+        torch.nn.Sigmoid(),
+    )
+    adversary_model = torch.nn.Sequential(
+        torch.nn.Linear(1, 3),
+        torch.nn.ReLU(),
+        torch.nn.Linear(3, 1),
+        torch.nn.Sigmoid(),
+    )
     mitigator = AdversarialFairnessClassifier(
-        predictor_model=[50, "relu"],
-        adversary_model=[3, "relu"]
+        predictor_model=predictor_model,
+        adversary_model=adversary_model
     )
 
 .. _adversarial_data_types:

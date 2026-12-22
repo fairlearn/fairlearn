@@ -2,7 +2,6 @@
 # Licensed under the MIT License.
 
 from ._backend_engine import BackendEngine
-from ._constants import _MODEL_UNRECOGNIZED_ITEM, _MODEL_UNRECOGNIZED_STR
 
 # dynamic import.
 torch = None
@@ -136,82 +135,6 @@ class PytorchEngine(BackendEngine):
         elif dist_type in ["continuous", "continuous-multioutput"]:
             return torch.nn.MSELoss(reduction="mean")
         super().get_loss(dist_type)
-
-    def get_model(self, list_nodes):
-        """
-        Build a model from a list of keywords.
-
-        A BackendEngine should implement get_model in order to
-        simplify the user's work. In particular, we will adhere
-        to the following API where list_nodes is a list of neural network
-        layers.
-
-        Parameters
-        ----------
-        list_nodes: list
-            list of keywords. Integer keywords indicate a layer with
-            a number of nodes.
-            Callable keywords are added to the model as a layer directly,
-            which is useful for activation functions. String keywords are
-            supported for known activation functions (e.g. ``"relu"``,
-            ``"sigmoid"``, ``"tanh"``).
-
-        Returns
-        -------
-        model : torch.nn.Module
-            initialized model with layers as specified.
-        """
-        activation_lookup = {
-            "sigmoid": torch.nn.Sigmoid,
-            "softmax": torch.nn.Softmax,
-            "relu": torch.nn.ReLU,
-            "leaky_relu": torch.nn.LeakyReLU,
-            "tanh": torch.nn.Tanh,
-            "gelu": torch.nn.GELU,
-            "elu": torch.nn.ELU,
-            "selu": torch.nn.SELU,
-        }
-
-        class FullyConnected(torch.nn.Module):
-            """Neural network class."""
-
-            def __init__(self):
-                """Initialize the layers of the NN."""
-                super(FullyConnected, self).__init__()
-                layers = []
-                nodes = None
-                for i, item in enumerate(list_nodes):
-                    if isinstance(item, int):
-                        if nodes:
-                            layers.append(torch.nn.Linear(nodes, list_nodes[i]))
-                        nodes = item
-                    elif callable(item):
-                        layers.append(item)
-                    elif isinstance(item, str):
-                        activation_cls = activation_lookup.get(item.lower())
-                        if activation_cls is None:
-                            raise ValueError(_MODEL_UNRECOGNIZED_STR.format(item))
-                        layers.append(activation_cls())
-                    else:
-                        raise ValueError(_MODEL_UNRECOGNIZED_ITEM.format(item))
-                self.layers_ = torch.nn.ModuleList(layers)
-
-            def forward(self, x):
-                """Propagate x through the network."""
-                for layer in self.layers_:
-                    x = layer(x)
-                return x
-
-        model = FullyConnected()
-
-        def init_weights(m):
-            if isinstance(m, torch.nn.Linear):
-                torch.nn.init.xavier_uniform_(m.weight)
-                m.bias.data.fill_(0.0)
-
-        model.apply(init_weights)
-
-        return model
 
     def validate_input(self, X, Y, A):
         """Extend the base `_validate_input` to send data to GPU when required."""

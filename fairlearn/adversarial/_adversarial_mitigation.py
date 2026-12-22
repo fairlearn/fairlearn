@@ -93,26 +93,23 @@ class _AdversarialFairness(BaseEstimator):
         the backend from the :code:`predictor_model`.
         You can also pass in a BackendEngine class.
 
-    predictor_model : list, torch.nn.Module, keras.Model
+    predictor_model : torch.nn.Module, keras.Model
         The predictor model to train.
-        Instead of a neural network model, it is possible to pass a list
-        :math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-        the number of nodes (if :math:`k_i` is an integer) or
-        an activation function (if :math:`k_i` is a string) or
-        a layer or activation function instance directly (if :math:`k_i` is
-        a callable). The default parameter is :code:`[]`, which indicates
-        a neural network without any hidden layers.
-        However, the number of nodes in the input
-        and output layer are automatically inferred from data, and the final
-        activation function (such as softmax for categorical
-        predictors) are inferred from data.
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-    adversary_model : list, torch.nn.Module, keras.Model
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
+
+    adversary_model : torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
+
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
@@ -429,18 +426,6 @@ class _AdversarialFairness(BaseEstimator):
                 )
             )
 
-        # Kept as if/else: the `[]` branch carries an F841 waiver and note that
-        # a one-line ternary would not preserve cleanly.
-        if self.predictor_model is not None:  # noqa: SIM108
-            predictor_model = self.predictor_model
-        else:
-            predictor_model = []  # [] is a NN with no hidden layers # noqa: F841
-
-        if self.adversary_model is not None:  # noqa: SIM108
-            adversary_model = self.adversary_model
-        else:
-            adversary_model = []  # noqa: F841
-
         batch_size = X.shape[0] if self.batch_size == -1 else self.batch_size
         batches = ceil(X.shape[0] / batch_size)
 
@@ -709,7 +694,7 @@ class _AdversarialFairness(BaseEstimator):
         Firstly, if the backend is a BackendEngine subclass, we just use this.
         Else, we check if parameters comply with a torch backend. Do this by
         checking if backend is set to torch or auto, we have torch installed,
-        and whether the models are torch models (or lists). If any step fails,
+        and whether the models are torch models. If any step fails,
         we try the same for tensorflow, and if that also fails then we give an
         appropriate error message.
         """
@@ -730,8 +715,8 @@ class _AdversarialFairness(BaseEstimator):
                 import torch
 
                 torch_installed = True
-                if isinstance(self.predictor_model, list | torch.nn.Module) and isinstance(
-                    self.adversary_model, list | torch.nn.Module
+                if isinstance(self.predictor_model, torch.nn.Module) and isinstance(
+                    self.adversary_model, torch.nn.Module
                 ):
                     self.backend_ = PytorchEngine
                     return
@@ -739,7 +724,7 @@ class _AdversarialFairness(BaseEstimator):
                     raise ValueError(
                         _KWARG_ERROR_MESSAGE.format(
                             "predictor_model and adversary_model",
-                            "a list or torch.nn.Module",
+                            "a torch.nn.Module",
                         )
                     )
             except ImportError:
@@ -751,8 +736,8 @@ class _AdversarialFairness(BaseEstimator):
                 import keras
 
                 tensorflow_installed = True
-                if isinstance(self.predictor_model, list | keras.Model) and isinstance(
-                    self.adversary_model, list | keras.Model
+                if isinstance(self.predictor_model, keras.Model) and isinstance(
+                    self.adversary_model, keras.Model
                 ):
                     self.backend_ = TensorflowEngine
                     return
@@ -760,7 +745,7 @@ class _AdversarialFairness(BaseEstimator):
                     raise ValueError(
                         _KWARG_ERROR_MESSAGE.format(
                             "predictor_model and adversary_model",
-                            "a list or keras.Model",
+                            "a keras.Model",
                         )
                     )
             except ImportError:
@@ -774,7 +759,7 @@ class _AdversarialFairness(BaseEstimator):
         raise ValueError(
             _KWARG_ERROR_MESSAGE.format(
                 "predictor_model and adversary_model",
-                "a list, torch.nn.Module, or keras.Model. Also, "
+                "a torch.nn.Module or keras.Model. Also, "
                 + "make sure to have installed the corresponding backend",
             )
         )
@@ -882,26 +867,23 @@ class AdversarialFairnessClassifier(ClassifierMixin, _AdversarialFairness):
         the backend from the :code:`predictor_model`.
         You can also pass in a BackendEngine class.
 
-    predictor_model : list, torch.nn.Module, keras.Model
+    predictor_model : torch.nn.Module, keras.Model
         The predictor model to train.
-        Instead of a neural network model, it is possible to pass a list
-        :math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-        the number of nodes (if :math:`k_i` is an integer) or
-        an activation function (if :math:`k_i` is a string) or
-        a layer or activation function instance directly (if :math:`k_i` is
-        a callable). The default parameter is :code:`[]`, which indicates
-        a neural network without any hidden layers.
-        However, the number of nodes in the input
-        and output layer are automatically inferred from data, and the final
-        activation function (such as softmax for categorical
-        predictors) are inferred from data.
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-    adversary_model : list, torch.nn.Module, keras.Model
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
+
+    adversary_model : torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
+
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
@@ -1082,26 +1064,23 @@ class AdversarialFairnessRegressor(RegressorMixin, _AdversarialFairness):
         the backend from the :code:`predictor_model`.
         You can also pass in a BackendEngine class.
 
-    predictor_model : list, torch.nn.Module, keras.Model
+    predictor_model : torch.nn.Module, keras.Model
         The predictor model to train.
-        Instead of a neural network model, it is possible to pass a list
-        :math:`[k_1, k_2, \dots]`, where each :math:`k_i` either indicates
-        the number of nodes (if :math:`k_i` is an integer) or
-        an activation function (if :math:`k_i` is a string) or
-        a layer or activation function instance directly (if :math:`k_i` is
-        a callable). The default parameter is :code:`[]`, which indicates
-        a neural network without any hidden layers.
-        However, the number of nodes in the input
-        and output layer are automatically inferred from data, and the final
-        activation function (such as softmax for categorical
-        predictors) are inferred from data.
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-    adversary_model : list, torch.nn.Module, keras.Model
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
+
+    adversary_model : torch.nn.Module, keras.Model
         The adversary model to train. Defined similarly as :code:`predictor_model`.
         Must be the same type as the
         :code:`predictor_model`.
+
+        .. versionchanged:: 0.16.0
+            Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
+            :code:`keras.Model` instead.
 
     predictor_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. If a string is passed instead, this must be
