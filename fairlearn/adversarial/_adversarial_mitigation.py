@@ -413,9 +413,11 @@ class _AdversarialFairness(BaseEstimator):
             Array-like containing the sensitive features of the
             training data.
         """
-        first_call = not hasattr(self, "_is_setup")
+        if not self.warm_start:
+            # classes_ is only set when missing, so drop the previous fit's
+            self.__dict__.pop("classes_", None)
 
-        X, y, A = self._validate_input(X, y, sensitive_features, first_call)
+        X, y, A = self._validate_input(X, y, sensitive_features, not self.warm_start)
 
         # Not checked in __setup, because partial_fit may not require it.
         if self.epochs == -1 and self.max_iter == -1:

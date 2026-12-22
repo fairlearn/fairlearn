@@ -92,6 +92,33 @@ def test_callback_positive_label(fake_backend_env, cls, early_stop):
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize("warm_start", [False, True])
+def test_refit_reinitializes_unless_warm_start(fake_backend_env, warm_start):
+    mitigator = get_instance(
+        cls=AdversarialFairnessClassifier, fake_mixin=True, warm_start=warm_start
+    )
+    mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)
+    engine = mitigator.backendEngine_
+
+    mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)
+
+    assert (mitigator.backendEngine_ is engine) == warm_start
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+def test_refit_uses_new_data_shape_and_labels(fake_backend_env):
+    mitigator = get_instance(cls=AdversarialFairnessClassifier, fake_mixin=True)
+    mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)
+    labels = np.where(Bin1d == 1, "yes", "no")
+
+    mitigator.fit(Bin2d[:, :2], labels, sensitive_features=Bin1d)
+
+    assert mitigator.n_features_in_ == 2
+    np.testing.assert_array_equal(mitigator.classes_, ["no", "yes"])
+    assert set(mitigator.predict(Bin2d[:, :2])) <= {"no", "yes"}
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
 def test_regressor_partial_fit_validates_feature_count(fake_backend_env):
     mitigator = get_instance(cls=AdversarialFairnessRegressor, fake_mixin=True)
     mitigator.fit(Bin2d, Cont2d[:, 0], sensitive_features=Bin1d)
