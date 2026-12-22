@@ -10,7 +10,10 @@ constraints when control features are supplied. It fixes threshold selection
 at the tolerance boundary in :class:`~fairlearn.postprocessing.ThresholdOptimizer`
 and aligns bootstrap confidence intervals with their plotted groups.
 
-**Compatibility changes.** Reductions constraints reject missing group values,
+**Compatibility changes.** Fairlearn dropped support for Python 3.11 and now
+requires Python 3.12 or newer (:pr:`1885` by :user:`Parul Gupta <parulgupta1004>`).
+The minimum versions of NumPy, pandas, and SciPy are 1.26.0, 2.1.1, and 1.11.2,
+respectively. Reductions constraints reject missing group values,
 and group ROC plots reject missing sensitive feature values.
 :class:`~fairlearn.metrics.MetricFrame` requires scalar, non-floating values
 for sensitive and control features.
