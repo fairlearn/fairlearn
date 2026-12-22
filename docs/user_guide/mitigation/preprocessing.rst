@@ -249,6 +249,39 @@ not provided, the classification error term will not be included in the loss fun
     >>> X_test_transformed = prl.transform(X_test)
 
 
+.. _uncertainty_selection:
+
+Uncertainty-based sample selection
+----------------------------------
+
+A model can rely on the sensitive feature through proxies, i.e., non-sensitive features from which the sensitive feature can be inferred. Uncertainty-based sample selection :footcite:p:`kenfack2024fairdsr,kenfack2025fairicl` trains the
+model only on samples whose sensitive feature *cannot* be inferred from them.
+
+A classifier :math:`\hat{h}(x) \approx P(S = 1 \mid x)` is trained to predict the binary sensitive feature, with class-balanced sample weights so that :math:`\hat{h}(x) = 1/2` means that :math:`x` is uninformative about :math:`S`. It is cross-fitted over :code:`n_splits` folds (5 by default), stratified on the sensitive feature and the target, so every sample is scored by a classifier that has not seen it. The selection is only as good as :math:`\hat{h}`: a classifier that scores a sample closer to 1/2 than it should lets a sample whose sensitive feature is predictable into the band. Training each classifier on more of the data, with more folds or a stronger :code:`estimator`, reduces such errors. The samples in the band :math:`|\hat{h}(x) - 1/2| \le \beta` are selected. :math:`\beta` controls the fairness-accuracy trade-off: the smaller :math:`\beta`, the fewer samples are kept and the stronger the intervention; :math:`\beta = 0.5` keeps every sample. Current implementation supports only binary sensitive features, but the method can be extended to multi-class sensitive features by using a multi-class classifier and using conformal prediction to select samples whose sensitive feature is hard to predict or selecting samples whose predicted class probabilities are close to uniform.
+
+The :code:`constraint` parameter adapts the selection to the fairness criterion: with :code:`"demographic_parity"` (default), the sensitive feature is predicted from :math:`X`; with :code:`"equal_opportunity"` or :code:`"equalized_odds"`, it is predicted from :math:`X` and :math:`Y`, with :math:`S` balanced within each label.
+
+.. doctest:: mitigation_preprocessing
+    :options:  +NORMALIZE_WHITESPACE
+
+    >>> import numpy as np
+    >>> from sklearn.linear_model import LogisticRegression
+    >>> from fairlearn.preprocessing import select_uncertain_samples
+    >>> rng = np.random.default_rng(0)
+    >>> s = rng.integers(0, 2, size=2000)
+    >>> X = np.c_[s + rng.normal(size=2000), rng.normal(size=2000)]
+    >>> y = (X[:, 0] + X[:, 1] > 0.5).astype(int)
+    >>> X_unc, y_unc, s_unc = select_uncertain_samples(
+    ...     X, y, sensitive_features=s, beta=0.1, random_state=0
+    ... )
+    >>> model = LogisticRegression().fit(X_unc, y_unc)
+
+By default, the sensitive attribute classifier is a
+:class:`~sklearn.ensemble.HistGradientBoostingClassifier`, which handles
+pandas categorical columns natively; any classifier accepting
+:code:`sample_weight` can be passed through :code:`estimator`.
+
+
 References
 ----------
 
