@@ -1,0 +1,26 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* Weighted base metrics such as :func:`~fairlearn.metrics.selection_rate`
+  and :func:`~fairlearn.metrics.mean_prediction` no longer overflow with
+  very large finite sample weights, including large integer weights. Weights
+  are rescaled before summing only when the weighted sum could overflow, so
+  ordinary weights are unchanged: :pr:`1872` by
+  :user:`prateekkumbar4546`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
