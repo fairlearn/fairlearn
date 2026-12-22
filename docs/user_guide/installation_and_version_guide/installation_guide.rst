@@ -6,8 +6,8 @@ Installation Guide
 Installation
 ------------
 
-Fairlearn can be installed with :code:`pip` from
-`PyPI <https://pypi.org/project/fairlearn>`_ as follows:
+Fairlearn requires Python 3.12 or newer. Install it from
+`PyPI <https://pypi.org/project/fairlearn>`_ with :code:`pip`:
 
 .. prompt:: bash
 
