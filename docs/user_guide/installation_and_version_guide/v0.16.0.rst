@@ -12,10 +12,6 @@ New features
 Bug fixes
 ---------
 
-* :class:`~fairlearn.metrics.MetricFrame` accepts sensitive and control feature
-  names that coincide with internal metric input columns, such as :code:`y_true`,
-  :code:`y_pred`, or a sample-weight column, without overwriting those inputs.
-
 * :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
   the labels and the predictions both have an unsigned integer dtype such as
   :code:`np.uint8`. Previously, each false positive was wrapped around to

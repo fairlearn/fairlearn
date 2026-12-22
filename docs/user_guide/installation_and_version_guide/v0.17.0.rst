@@ -1,0 +1,23 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :class:`~fairlearn.metrics.MetricFrame` accepts sensitive and control feature
+  names that coincide with internal metric input columns, such as :code:`y_true`,
+  :code:`y_pred`, or a sample-weight column, without overwriting those inputs.
+
+Documentation
+-------------
+
+Other improvements
+------------------
