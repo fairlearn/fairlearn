@@ -1,0 +1,26 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :class:`~fairlearn.reductions.ExponentiatedGradient` no longer overwrites its
+  :code:`nu` parameter in :code:`fit`. When :code:`nu=None`, the threshold is
+  now computed from the data of every call to :code:`fit` and stored in the
+  new :code:`nu_` attribute, instead of being reused when refitting or
+  cloning a fitted estimator: :pr:`1802` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
