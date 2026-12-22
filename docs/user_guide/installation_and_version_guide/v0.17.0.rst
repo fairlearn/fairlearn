@@ -1,0 +1,24 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :func:`~fairlearn.datasets.fetch_diabetes_hospital` no longer keeps the ARFF
+  single quotes around values that contain spaces, such as :code:`'30-60 years'`
+  in :code:`age`, :code:`discharge_disposition_id` and :code:`primary_diagnosis`:
+  :pr:`1832` by :user:`Chen-Yang Su <chenyangsu>`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
