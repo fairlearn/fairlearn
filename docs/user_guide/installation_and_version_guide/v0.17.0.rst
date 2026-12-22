@@ -1,0 +1,24 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+* :class:`~fairlearn.metrics.MetricFrame` supports bootstrap intervals
+  conditional on the observed sizes of groups defined by sensitive and
+  control features via :code:`bootstrap_stratify=True`.
+  :pr:`1840` by :user:`LowmistLMT`.
+
+Bug fixes
+---------
+
+Documentation
+-------------
+
+Other improvements
+------------------
