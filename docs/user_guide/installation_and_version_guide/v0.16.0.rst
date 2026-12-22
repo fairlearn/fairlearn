@@ -12,12 +12,6 @@ New features
 Bug fixes
 ---------
 
-* :class:`~fairlearn.metrics.MetricFrame` now omits undefined bootstrap values
-  per metric when computing confidence intervals without control features.
-  For example, a single resample with no positive predictions no longer makes
-  every quantile of the selection rate ratio undefined.
-  :pr:`1856` by :user:`Chorispora`.
-
 * :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
   the labels and the predictions both have an unsigned integer dtype such as
   :code:`np.uint8`. Previously, each false positive was wrapped around to

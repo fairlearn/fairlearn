@@ -1,0 +1,25 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :class:`~fairlearn.metrics.MetricFrame` now omits undefined bootstrap values
+  per metric when computing confidence intervals without control features.
+  For example, a single resample with no positive predictions no longer makes
+  every quantile of the selection rate ratio undefined.
+  :pr:`1856` by :user:`Chorispora`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
