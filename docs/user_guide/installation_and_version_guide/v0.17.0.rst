@@ -1,0 +1,24 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :class:`~fairlearn.reductions.ExponentiatedGradient` samples regression
+  predictors with weights aligned to their fitted order, so a reordered
+  :code:`weights_` cannot give zero-weight predictors positive probability.
+  :pr:`1829` by :user:`Aniruddha Adak <aniruddhaadak80>`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
