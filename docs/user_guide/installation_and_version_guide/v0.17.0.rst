@@ -1,0 +1,24 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+* :class:`~fairlearn.metrics.MetricFrame` now accepts datasets with a single
+  sample, and feature arrays with a single row, instead of raising
+  :code:`ValueError: Feature array has too many dimensions`.
+  :pr:`1820` by :user:`Dongze Li <lidongze1002>`.
+
+Documentation
+-------------
+
+Other improvements
+------------------
