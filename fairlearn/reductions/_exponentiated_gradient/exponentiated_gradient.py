@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import numbers
 
 import numpy as np
 import pandas as pd
@@ -137,6 +138,14 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
         lambda_vecs_LP_dict = {}
 
         logger.debug("...Exponentiated Gradient STARTING")
+
+        if not (
+            isinstance(self.eps, numbers.Real)
+            and not isinstance(self.eps, bool)
+            and np.isfinite(self.eps)
+            and self.eps > 0
+        ):
+            raise ValueError(f"eps must be a positive finite number, got {self.eps!r}.")
 
         B = 1 / self.eps
         lagrangian = _Lagrangian(

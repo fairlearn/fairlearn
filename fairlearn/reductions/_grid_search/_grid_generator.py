@@ -84,9 +84,9 @@ class _GridGenerator:
             int_grid = self.build_integer_grid(n_units)
             if len(int_grid) >= grid_size:
                 # re-scale the integer grid, separate into positive and negative parts
-                pos_coefs = pd.DataFrame(self.accumulator[:grid_size]).T * (
-                    float(grid_limit) / n_units
-                )
+                # with n_units == 0 the integer grid is the single all-zero point
+                scale = float(grid_limit) / n_units if n_units > 0 else 0.0
+                pos_coefs = pd.DataFrame(self.accumulator[:grid_size]).T * scale
                 neg_coefs = -pos_coefs.copy()
                 pos_coefs[pos_coefs < 0] = 0.0
                 neg_coefs[neg_coefs < 0] = 0.0

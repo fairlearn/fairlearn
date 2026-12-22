@@ -496,3 +496,18 @@ class TestBoundedGroupLoss(ArgumentTests):
         eps = 0.01
         self.disparity_criterion = BoundedGroupLoss(ZeroOneLoss(), upper_bound=eps)
         self.sample_weight_name = "sample_weight"
+
+
+@pytest.mark.parametrize("grid_size", [0, -3, 2.5, "10", None, True])
+def test_invalid_grid_size_raises(grid_size):
+    X, y, A = _quick_data()
+    gs = GridSearch(LogisticRegression(), DemographicParity(), grid_size=grid_size)
+    with pytest.raises(ValueError, match="grid_size must be a positive integer"):
+        gs.fit(X, y, sensitive_features=A)
+
+
+def test_grid_size_one_fits_single_unconstrained_predictor():
+    X, y, A = _quick_data()
+    gs = GridSearch(LogisticRegression(), DemographicParity(), grid_size=1)
+    gs.fit(X, y, sensitive_features=A)
+    assert_n_grid_search_results(1, gs)
