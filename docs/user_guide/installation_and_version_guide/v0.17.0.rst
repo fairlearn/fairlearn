@@ -1,0 +1,24 @@
+v0.17.0
+========
+
+.. note::
+
+   v0.17.0 is not yet released. This page reflects changes on the current
+   :code:`main` branch that will eventually be a part of v0.17.0.
+
+New features
+------------
+
+Bug fixes
+---------
+
+Documentation
+-------------
+
+Other improvements
+------------------
+
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` now evaluates candidate
+  thresholds in batches using cumulative label counts, improving fit time for
+  estimators that produce many distinct scores.
+  :pr:`1841` by :user:`LowmistLMT`.
