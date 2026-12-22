@@ -135,14 +135,6 @@ Bug fixes
   during :code:`fit`. Previously every row of such a group was silently predicted as 0:
   :pr:`1743` by :user:`Raashish Aggarwal <raashish1601>`.
 
-* :class:`~fairlearn.reductions.GridSearch` now uses a :code:`constraint_weight`
-  set with :code:`set_params`, e.g. by
-  :class:`~sklearn.model_selection.GridSearchCV`, for both terms of the
-  trade-off. Previously the weight of the error term kept the value computed
-  in the constructor. The parameters are now validated in :code:`fit` instead
-  of the constructor: :pr:`1803` by
-  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
-
 Documentation
 -------------
 
