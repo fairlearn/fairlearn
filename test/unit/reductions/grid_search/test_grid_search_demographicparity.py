@@ -261,6 +261,28 @@ def test_can_specify_and_generate_lambda_vecs(A_two_dim):
         assert np.array_equal(coef1, coef2)
 
 
+@pytest.mark.parametrize("control_feature_constructor", [np.asarray, pd.Series])
+def test_demographicparity_with_control_features(control_feature_constructor):
+    y = np.array([0, 0, 0, 1, 0, 1, 0, 1])
+    X = (2 * y - 1).reshape(-1, 1)
+    sensitive_features = np.tile([0, 0, 1, 1], 2)
+    control_features = control_feature_constructor(np.repeat([0, 1], 4))
+
+    grid_search = GridSearch(
+        LogisticRegression(), constraints=DemographicParity(), grid_size=5, grid_limit=0.25
+    )
+    grid_search.fit(X, y, sensitive_features=sensitive_features, control_features=control_features)
+
+    assert_n_grid_search_results(5, grid_search)
+    np.testing.assert_array_equal(grid_search.predict(X), y)
+    gammas = grid_search.gammas_.iloc[:, grid_search.best_idx_]
+    # Selection rates differ by 0.5 in the first stratum and agree in the second.
+    assert gammas.abs().groupby(level="event").max().to_dict() == {
+        "control=0,all": 0.25,
+        "control=1,all": 0.0,
+    }
+
+
 def test_single_y_class():
     # Setup with data designed to result in "all single class"
     # at some point in the grid
