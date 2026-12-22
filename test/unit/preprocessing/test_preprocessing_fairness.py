@@ -100,7 +100,7 @@ def fairness_comparison_data(
     X_test_transformed = mitigator.transform(dataset.X_test)
 
     estimator_with_mitigation = LogisticRegression(solver="lbfgs", max_iter=300)
-    estimator_without_mitigation = LogisticRegression(solver="lbfgs", max_iter=300)
+    estimator_without_mitigation = LogisticRegression(solver="lbfgs", max_iter=1000)
     estimator_with_mitigation.fit(X_train_transformed, dataset.y_train)
     estimator_without_mitigation.fit(dataset.X_train, dataset.y_train)
 
