@@ -78,6 +78,14 @@ jobs:
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         name: ${{ env.WHEEL_ARTIFACT }}
+    - name: Constrain pandas on Ubuntu with Python 3.11
+      if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+      shell: bash
+      run: |
+        # The OpenML parser fix in scikit-learn 1.10.0 requires Python 3.12 or newer.
+        constraint_file="$RUNNER_TEMP/pandas-constraint.txt"
+        printf '%s\n' 'pandas<3.0' > "$constraint_file"
+        printf 'UV_CONSTRAINT=%s\n' "$constraint_file" >> "$GITHUB_ENV"
     - name: Install Fairlearn from wheel
       shell: bash
       run: |
