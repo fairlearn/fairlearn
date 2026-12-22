@@ -191,6 +191,8 @@ jobs:
 workflows:
   version: 2
   build-webpage:
+    # A new pull request ref can be temporarily unavailable during checkout.
+    max_auto_reruns: 3
     jobs:
       - build-doc
       - build-doctest
