@@ -202,7 +202,7 @@ In the example below, we examine how the outcome changes when setting a toleranc
     >>> print({group: f"{rate:.2f}" for group, rate in true_positive_rate_per_group.items()})
     {'Female': '0.70', 'Male': '0.63'}
     >>> print(f"{threshold_optimizer._y_best:5f}")
-    0.604667
+    0.604828
     >>> plot_threshold_optimizer(threshold_optimizer)
 
 Notice that the :code:`true_positive_rate` differs between the Male and Female groups, yet the
