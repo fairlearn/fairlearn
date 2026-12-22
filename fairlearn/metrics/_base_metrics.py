@@ -23,6 +23,33 @@ _RESTRICTED_VALS_IF_POS_LABEL_NONE = (
 _NEED_POS_LABEL_IN_Y_VALS = "Must have pos_label in y values"
 
 
+def _validate_sample_weight(sample_weight, n_samples):
+    """Validate sample weights for the hand-rolled base metrics.
+
+    The confusion-matrix based metrics get this validation from scikit-learn,
+    but ``mean_prediction`` and ``selection_rate`` compute a weighted average
+    directly. Without validation, negative weights can push a selection rate
+    outside [0, 1] and NaN/inf/all-zero weights silently produce NaN.
+
+    Returns the weights as a one-dimensional float array.
+    """
+    s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+    check_consistent_length(np.empty(n_samples), s_w)
+    try:
+        s_w = s_w.astype(float)
+    except (TypeError, ValueError) as e:
+        raise ValueError("Input sample_weight must be numeric.") from e
+    if np.isnan(s_w).any():
+        raise ValueError("Input sample_weight contains NaN.")
+    if np.isinf(s_w).any():
+        raise ValueError("Input sample_weight contains infinity.")
+    if (s_w < 0).any():
+        raise ValueError("Input sample_weight contains negative values.")
+    if s_w.sum() == 0:
+        raise ValueError("Sample weights must contain at least one non-zero number.")
+    return s_w
+
+
 def _get_labels_for_confusion_matrix(labels, pos_label):
     r"""Figure out the labels argument for skm.confusion_matrix.
 
@@ -308,7 +335,7 @@ def mean_prediction(y_true, y_pred, sample_weight=None) -> float:
     y_p = _convert_to_ndarray_and_squeeze(y_pred)
     s_w = np.ones(len(y_p))
     if sample_weight is not None:
-        s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+        s_w = _validate_sample_weight(sample_weight, len(y_p))
 
     return np.dot(y_p, s_w) / s_w.sum()
 
@@ -353,6 +380,6 @@ def selection_rate(y_true, y_pred, *, pos_label: Any = 1, sample_weight=None) ->
 
     s_w = np.ones(len(selected))
     if sample_weight is not None:
-        s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+        s_w = _validate_sample_weight(sample_weight, len(selected))
 
     return np.dot(selected, s_w) / s_w.sum()
