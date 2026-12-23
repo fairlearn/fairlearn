@@ -16,7 +16,7 @@ Bug fixes
   :class:`pandas.Series` passed as sensitive or control features to
   :code:`y_true` and :code:`y_pred` by position. Previously, Series with
   differently ordered indexes were aligned on their labels, which assigned
-  samples to the wrong groups: :pr:`NNNN` by :user:`buzzedaldrinx86-creator`.
+  samples to the wrong groups: :pr:`1902` by :user:`buzzedaldrinx86-creator`.
 
 Documentation
 -------------
