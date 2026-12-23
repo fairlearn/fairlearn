@@ -44,16 +44,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: v${{ steps.release.outputs.version }}
-      - run: python scripts/install_requirements.py
-      - run: pip install .
-      - run: pip install matplotlib
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv venv --python python .venv-compat
+      - run: uv pip install --python .venv-compat . --group tests --prerelease disallow
       - name: Check the installed version
         shell: bash
         run: >
-          python -c "import fairlearn;
+          uv run --no-project --python .venv-compat python -c "import fairlearn;
           assert fairlearn.__version__ == '${{ steps.release.outputs.version }}',
           fairlearn.__version__"
       - run: >
-          pytest --mpl
+          uv run --no-project --python .venv-compat python -m pytest --mpl
           --mpl-baseline-path='${{ github.workspace }}/test/unit/plot_snapshots'
           --ignore=test/install -m "not openml" -vl test/
