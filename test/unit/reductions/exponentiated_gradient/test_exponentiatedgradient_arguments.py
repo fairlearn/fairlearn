@@ -50,6 +50,25 @@ def test_constraints_reused_across_multiple_fits():
     assert expgrad.constraints_.data_loaded
 
 
+def test_objective_reused_across_multiple_fits():
+    """Same objective instance must be reusable for multiple fit() calls."""
+    X, y, A = _get_data()
+    objective = ErrorRate(costs={"fp": 1.0, "fn": 2.0})
+    expgrad = ExponentiatedGradient(
+        LogisticRegression(solver="lbfgs", random_state=42),
+        constraints=DemographicParity(),
+        objective=objective,
+        max_iter=5,
+    )
+
+    expgrad.fit(X, y, sensitive_features=A)
+    first_predictions = expgrad._pmf_predict(X)
+    expgrad.fit(X, y, sensitive_features=A)
+
+    assert not objective.data_loaded
+    np.testing.assert_array_equal(expgrad._pmf_predict(X), first_predictions)
+
+
 class TestExponentiatedGradientArguments:
     @pytest.mark.parametrize("transformA", candidate_A_transforms)
     @pytest.mark.parametrize("transformY", candidate_Y_transforms)
