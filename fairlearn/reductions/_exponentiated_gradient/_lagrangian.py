@@ -98,17 +98,17 @@ class _Lagrangian:
         sample_weight_name: str = "sample_weight",
         **kwargs,
     ):
-        # Deepcopy constraints so the user's original object is not mutated,
-        # allowing the same constraints instance to be reused across multiple
+        # Deepcopy constraints and objective so the user's original objects are not
+        # mutated, allowing the same instances to be reused across multiple
         # calls to fit() or shared between different mitigators. This preserves
         # isolation for custom moments with mutable constructor state while the
-        # estimator's stored constraints remain unloaded between fit() calls.
+        # estimator's stored moments remain unloaded between fit() calls.
         self.constraints = copy.deepcopy(constraints)
         self.constraints.load_data(X, y, **kwargs)
         if objective is None:
             self.obj = self.constraints.default_objective()
         elif objective._moment_type() == constraints._moment_type():
-            self.obj = objective
+            self.obj = copy.deepcopy(objective)
         else:
             raise ValueError(
                 _MESSAGE_BAD_OBJECTIVE.format(objective._moment_type(), constraints._moment_type())

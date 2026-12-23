@@ -12,6 +12,12 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.ExponentiatedGradient` copies a custom
+  :code:`objective` before loading data, so the same instance can be reused
+  across multiple calls to :code:`fit` or shared between mitigators.
+  Previously, this raised :code:`ValueError: data can be loaded only once`.
+  Contributed by :user:`Abdullah Naeem <anganger>`.
+
 Documentation
 -------------
 
