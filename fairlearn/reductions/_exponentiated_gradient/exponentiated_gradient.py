@@ -98,6 +98,13 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
         (defaults to `sample_weight`)
 
         .. versionadded:: 0.5.0
+
+    Attributes
+    ----------
+    predictors_ : pandas.Series
+        Predictors generated during fitting, indexed by their identifiers.
+    weights_ : pandas.Series
+        Probability assigned to each predictor in the learned randomized solution.
     """
 
     def __init__(

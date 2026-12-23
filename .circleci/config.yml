@@ -65,6 +65,7 @@ jobs:
       - run:
           name: "Copy static pages"
           command: cp -r docs/static_landing_page/ docs/_build/
+          when: always
 
       - save_cache:
           key: build-doc-ccache-{{ .Branch }}-{{ .BuildNum }}
@@ -143,7 +144,7 @@ jobs:
 
       - run:
           name: 'Build doctest'
-          command: uv run --locked --no-default-groups --group docs python -m sphinx -v -b doctest -n -j auto docs docs/_build/html
+          command: uv run --locked --no-default-groups --group docs python -m sphinx -v -b doctest -n -W --keep-going -j auto docs docs/_build/html
           no_output_timeout: 30m
 
       - save_cache:
