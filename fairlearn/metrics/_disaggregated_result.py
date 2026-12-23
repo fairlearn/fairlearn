@@ -58,7 +58,7 @@ def apply_to_dataframe(
     The include_groups argument is weird. It appears that pandas
     introduced it as an argument in v2.2, and immediately deprecated
     it (dependent on when this is being read, may need to adjust):
-    https://pandas.pydata.org/docs/reference/api/pandas.core.groupby.DataFrameGroupBy.apply.html
+    https://pandas.pydata.org/docs/reference/api/pandas.api.typing.DataFrameGroupBy.apply.html
     We don't use this argument, and only include it so that we can be
     compatible with pandas<2.2
     """
