@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import numbers
+import warnings
 from collections.abc import Sequence
 from functools import reduce
 
@@ -93,16 +94,29 @@ def generate_bootstrap_samples(
     return result
 
 
+def _nanquantile_bootstrap(
+    *, samples: list[pd.Series] | list[pd.DataFrame], quantiles: list[float]
+) -> np.ndarray:
+    with warnings.catch_warnings():
+        # An all-NaN slice arises when a metric/ratio is NaN in every bootstrap sample.
+        warnings.filterwarnings(
+            "ignore",
+            message="All-NaN slice encountered",
+            category=RuntimeWarning,
+        )
+        try:
+            return np.nanquantile(samples, q=quantiles, axis=0)
+        except ValueError as ve:
+            raise ValueError(BOOTSTRAP_QUANTILE_ERROR) from ve
+
+
 def _calc_series_quantiles(*, quantiles: list[float], samples: list[pd.Series]) -> list[pd.Series]:
     for s in samples:
         assert isinstance(s, pd.Series)
         assert s.name == samples[0].name
         assert all(s.index == samples[0].index), "Sanity check shape of bootstrap sample"
 
-    try:
-        result_np = np.quantile(samples, q=quantiles, axis=0)
-    except ValueError as ve:
-        raise ValueError(BOOTSTRAP_QUANTILE_ERROR) from ve
+    result_np = _nanquantile_bootstrap(samples=samples, quantiles=quantiles)
     result = []
     assert result_np.shape[0] == len(quantiles)
     for i in range(result_np.shape[0]):
@@ -121,10 +135,7 @@ def _calc_dataframe_quantiles(
         assert all(s.columns == samples[0].columns)
         assert all(s.index == samples[0].index), "Sanity check shape of bootstrap sample"
 
-    try:
-        result_np = np.nanquantile(samples, q=quantiles, axis=0)
-    except ValueError as ve:
-        raise ValueError(BOOTSTRAP_QUANTILE_ERROR) from ve
+    result_np = _nanquantile_bootstrap(samples=samples, quantiles=quantiles)
 
     result = []
     assert result_np.shape[0] == len(quantiles)

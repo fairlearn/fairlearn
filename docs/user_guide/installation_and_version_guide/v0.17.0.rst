@@ -12,6 +12,14 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.metrics.MetricFrame` bootstrap confidence intervals for
+  single-metric calls without :code:`control_features` now use
+  :code:`numpy.nanquantile` (matching the :code:`DataFrame` quantile path used
+  when :code:`control_features` is specified), so partial :code:`NaN` bootstrap
+  ratios no longer collapse confidence intervals to :code:`NaN` and all-:code:`NaN`
+  slices return :code:`NaN` without raising warnings.
+  :pr:`1867` by :user:`Pranav Vinodh <Pranav-Vinodh>`.
+
 Documentation
 -------------
 

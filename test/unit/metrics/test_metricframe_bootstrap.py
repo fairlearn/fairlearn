@@ -622,3 +622,67 @@ def test_bootstrapping_can_handle_missing_sensitive_feature_values_in_samples() 
             n_boot=3,
             random_state=random_state,
         )
+
+
+def test_ratio_ci_consistent_with_and_without_constant_control_feature() -> None:
+    # Regression test for #1862: when some bootstrap samples produce NaN ratios
+    # (e.g., zero max group rate), Series quantiles without control_features must
+    # ignore NaNs just like DataFrame quantiles with control_features.
+    y_true = np.array([0, 0, 0, 1, 0, 0, 0, 1])
+    y_pred = y_true.copy()
+    sf = ["a", "a", "a", "a", "b", "b", "b", "b"]
+    ctrl = ["c"] * len(y_true)
+
+    def pos_rate(yt, yp):
+        return float(np.mean(yp))
+
+    mf_no_ctrl = MetricFrame(
+        metrics=pos_rate,
+        y_true=y_true,
+        y_pred=y_pred,
+        sensitive_features=sf,
+        n_boot=20,
+        ci_quantiles=[0.025, 0.975],
+        random_state=0,
+    )
+    mf_const_ctrl = MetricFrame(
+        metrics=pos_rate,
+        y_true=y_true,
+        y_pred=y_pred,
+        sensitive_features=sf,
+        control_features=ctrl,
+        n_boot=20,
+        ci_quantiles=[0.025, 0.975],
+        random_state=0,
+    )
+
+    ci_no_ctrl = mf_no_ctrl.ratio_ci()
+    ci_const_ctrl = [float(s["c"]) for s in mf_const_ctrl.ratio_ci()]
+    np.testing.assert_allclose(ci_no_ctrl, ci_const_ctrl)
+    assert np.all(np.isfinite(ci_no_ctrl))
+
+
+@pytest.mark.parametrize("with_control", [False, True])
+def test_ratio_ci_all_nan_bootstrap_samples_no_warning(with_control: bool) -> None:
+    y_true = np.zeros(6)
+    y_pred = np.zeros(6)
+    sf = ["a", "a", "a", "b", "b", "b"]
+    ctrl = ["c"] * 6 if with_control else None
+
+    def always_zero(yt, yp):
+        return 0.0
+
+    mf = MetricFrame(
+        metrics=always_zero,
+        y_true=y_true,
+        y_pred=y_pred,
+        sensitive_features=sf,
+        control_features=ctrl,
+        n_boot=5,
+        ci_quantiles=[0.025, 0.975],
+        random_state=0,
+    )
+
+    ci = mf.ratio_ci()
+    values = [float(s["c"]) for s in ci] if with_control else ci
+    assert np.all(np.isnan(values))
