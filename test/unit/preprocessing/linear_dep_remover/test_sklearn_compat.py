@@ -240,3 +240,47 @@ def test_set_output_pandas():
     assert isinstance(X_tfm, pd.DataFrame)
     assert list(X_tfm.columns) == ["a", "b"]
     np.testing.assert_array_equal(X_tfm.to_numpy(), remover.transform(X.to_numpy()))
+
+
+def test_correlation_remover_single_use_iterable_sensitive_features(constructor) -> None:
+    data = {"a": [0.0, 0.0, 1.0, 1.0], "b": [1.0, 1.0, 2.0, 2.0], "c": [0.1, 0.2, 1.2, 1.1]}
+    X = constructor(data)
+    expected = CorrelationRemover(sensitive_feature_ids=["a"]).fit_transform(X)
+
+    remover = CorrelationRemover(sensitive_feature_ids=(c for c in ["a"]))
+    X_tfm = remover.fit_transform(X)
+    np.testing.assert_array_almost_equal(X_tfm, expected)
+    np.testing.assert_array_almost_equal(remover.transform(X), expected)
+    np.testing.assert_array_equal(remover.get_feature_names_out(), ["b", "c"])
+
+    X_arr = np.array([[0.0, 1.0, 0.1], [0.0, 1.0, 0.2], [1.0, 2.0, 1.2], [1.0, 2.0, 1.1]])
+    remover_arr = CorrelationRemover(sensitive_feature_ids=iter([0]))
+    np.testing.assert_array_almost_equal(remover_arr.fit_transform(X_arr), expected)
+    np.testing.assert_array_almost_equal(remover_arr.transform(X_arr), expected)
+    np.testing.assert_array_equal(remover_arr.get_feature_names_out(), ["x1", "x2"])
+
+
+def test_rejected_fit_preserves_fitted_state(constructor) -> None:
+    data = {"sensitive": [0.0, 1.0, 0.0, 1.0], "feature": [10.0, 20.0, 30.0, 40.0]}
+    X = constructor(data)
+    remover = CorrelationRemover(sensitive_feature_ids=["sensitive"]).fit(X)
+    expected = remover.transform(X)
+    fitted_state = deepcopy(remover.__dict__)
+
+    X_extra = constructor({**data, "extra": [1.0, 2.0, 3.0, 4.0]})
+    with pytest.raises(ValueError, match="X has 3 features"):
+        remover.fit(X_extra)
+
+    np.testing.assert_equal(remover.__dict__, fitted_state)
+    np.testing.assert_array_equal(remover.transform(X), expected)
+
+    X_arr = np.array([[0.0, 10.0], [1.0, 20.0], [0.0, 30.0], [1.0, 40.0]])
+    remover_arr = CorrelationRemover(sensitive_feature_ids=[0]).fit(X_arr)
+    expected_arr = remover_arr.transform(X_arr)
+    fitted_state_arr = deepcopy(remover_arr.__dict__)
+
+    with pytest.raises(ValueError, match="X has 3 features"):
+        remover_arr.fit(np.ones((4, 3)))
+
+    np.testing.assert_equal(remover_arr.__dict__, fitted_state_arr)
+    np.testing.assert_array_equal(remover_arr.transform(X_arr), expected_arr)

@@ -6,7 +6,7 @@ from collections.abc import Iterable
 import narwhals.stable.v1 as nw
 import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.utils.validation import check_is_fitted, validate_data
+from sklearn.utils.validation import check_array, check_is_fitted, validate_data
 
 
 class CorrelationRemover(TransformerMixin, BaseEstimator):
@@ -94,24 +94,27 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
 
     def _split_X(self, X):
         """Split up X into a sensitive and non-sensitive group."""
-        sensitive = [self.lookup_[i] for i in self.sensitive_feature_ids]
+        sensitive = [self.lookup_[i] for i in self._sensitive_feature_ids_]
         non_sensitive = [i for i in range(X.shape[1]) if i not in sensitive]
         return X[:, non_sensitive], X[:, sensitive]
 
-    def _create_lookup(self, X):
-        """Create a lookup to handle column names correctly."""
+    def _build_lookup(self, X):
+        """Build column lookup metadata without mutating estimator state."""
         X = nw.from_native(X, pass_through=True, eager_only=True)
         if isinstance(X, nw.DataFrame):
-            self.lookup_ = {c: i for i, c in enumerate(X.columns)}
-            self._columns_in_ = list(X.columns)
-            return X.to_numpy()
-        self._columns_in_ = None
+            lookup = {c: i for i, c in enumerate(X.columns)}
+            columns_in = list(X.columns)
+            return X.to_numpy(), lookup, columns_in
+        columns_in = None
         # correctly handle a 1d input
-        X = validate_data(self, X, ensure_2d=False, ensure_min_samples=0)
+        X = check_array(X, ensure_2d=False, ensure_min_samples=0)
         if len(X.shape) == 1:
-            self.lookup_ = {0: 0}
-            return X
-        self.lookup_ = {i: i for i in range(X.shape[1])}
+            return X, {0: 0}, columns_in
+        return X, {i: i for i in range(X.shape[1])}, columns_in
+
+    def _create_lookup(self, X):
+        """Create a lookup to handle column names correctly."""
+        X, self.lookup_, self._columns_in_ = self._build_lookup(X)
         return X
 
     def fit(self, X, y=None):
@@ -138,16 +141,23 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
             during a previous call to ``fit``.
         """
         first_call = not hasattr(self, "_n_features_in_")
+        sensitive_feature_ids = (
+            () if self.sensitive_feature_ids is None else tuple(self.sensitive_feature_ids)
+        )
 
-        self._check_sensitive_features_in_X(X)
-        X = self._create_lookup(X)
-        X = validate_data(self, X)
+        self._check_sensitive_features_in_X(X, sensitive_feature_ids=sensitive_feature_ids)
+        X, lookup, columns_in = self._build_lookup(X)
+        X = validate_data(self, X, reset=first_call)
 
         if not first_call and self._n_features_in_ != X.shape[1]:
             raise ValueError(
                 f"X has {X.shape[1]} features, but {self.__class__.__name__} "
                 f"is expecting {self._n_features_in_} features as input"
             )
+
+        self.lookup_ = lookup
+        self._columns_in_ = columns_in
+        self._sensitive_feature_ids_ = sensitive_feature_ids
 
         X_use, X_sensitive = self._split_X(X)
 
@@ -188,7 +198,10 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
             If the number of features in ``X`` differs from the number seen
             during ``fit``, or named columns do not match the fitted column order.
         """
-        check_is_fitted(self, ["beta_", "_n_features_in_", "lookup_", "sensitive_mean_"])
+        check_is_fitted(
+            self,
+            ["beta_", "_n_features_in_", "lookup_", "sensitive_mean_", "_sensitive_feature_ids_"],
+        )
 
         X = nw.from_native(X, pass_through=True, eager_only=True)
         if isinstance(X, nw.DataFrame):
@@ -238,7 +251,7 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
         ValueError
             If ``input_features`` does not match the features seen during ``fit``.
         """
-        check_is_fitted(self, ["beta_", "_n_features_in_", "lookup_"])
+        check_is_fitted(self, ["beta_", "_n_features_in_", "lookup_", "_sensitive_feature_ids_"])
 
         if input_features is None:
             if self._columns_in_ is not None:
@@ -253,21 +266,23 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
         elif self._columns_in_ is not None and list(input_features) != self._columns_in_:
             raise ValueError("input_features is not equal to the column names seen during fit")
 
-        sensitive = {self.lookup_[i] for i in self.sensitive_feature_ids}
+        sensitive = {self.lookup_[i] for i in self._sensitive_feature_ids_}
         return np.asarray(
             [name for i, name in enumerate(input_features) if i not in sensitive], dtype=object
         )
 
-    def _check_sensitive_features_in_X(self, X) -> None:
+    def _check_sensitive_features_in_X(self, X, sensitive_feature_ids=None) -> None:
         """Check if the sensitive features are in X."""
+        if sensitive_feature_ids is None:
+            sensitive_feature_ids = self.sensitive_feature_ids
         X = nw.from_native(X, pass_through=True, eager_only=True)
         if isinstance(X, nw.DataFrame):
-            missing_columns = [c for c in self.sensitive_feature_ids if c not in X.columns]
+            missing_columns = [c for c in sensitive_feature_ids if c not in X.columns]
         else:
-            X = validate_data(self, X, ensure_2d=False, ensure_min_samples=0)
+            X = check_array(X, ensure_2d=False, ensure_min_samples=0)
             if X.ndim == 1:
                 return
-            missing_columns = [i for i in self.sensitive_feature_ids if i not in range(X.shape[1])]
+            missing_columns = [i for i in sensitive_feature_ids if i not in range(X.shape[1])]
 
         if len(missing_columns) > 0:
             raise ValueError(
