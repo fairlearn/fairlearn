@@ -29,6 +29,18 @@ jobs:
         with:
           version: 0.15.20
           args: "format --check --diff"
+  ty:
+    runs-on: ${{ inputs.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.9"
+          python-version: "3.12"
+      - name: Install typing dependencies
+        run: uv sync --locked --no-default-groups --group typing
+      - name: Check metrics types
+        run: uv run --locked --no-default-groups --group typing ty check
   build-wheel:
     runs-on: ${{ inputs.os }}
     steps:
@@ -36,7 +48,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
-        python-version: "3.11"
+        python-version: "3.12"
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     - name: Install build tooling
       run: uv sync --locked --python python --no-default-groups --group tooling
