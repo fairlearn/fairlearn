@@ -6,8 +6,8 @@ from copy import deepcopy
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.dummy import DummyClassifier
-from sklearn.linear_model import LogisticRegression
+from sklearn.dummy import DummyClassifier, DummyRegressor
+from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, zero_one_loss
 
 from fairlearn.metrics import (
@@ -1133,6 +1133,49 @@ class TestExponentiatedGradientSmoke:
         expgrad = ExponentiatedGradient(estimator, constraints)
         expgrad.fit(X, y, sensitive_features=sensitive_features)
         expgrad.predict(X)
+
+    def test_fit_regression_with_large_squared_loss(self):
+        X = np.array([[-1.0], [-1.0], [1.0]])
+        y = np.array([0.0, 0.0, 1000.0])
+        loss = SquareLoss(0, 1000)
+        upper_bound = 1000.0
+        expgrad = ExponentiatedGradient(
+            LinearRegression(fit_intercept=False), BoundedGroupLoss(loss, upper_bound=upper_bound)
+        )
+
+        expgrad.fit(X, y, sensitive_features=["a", "a", "b"])
+
+        assert np.isfinite(expgrad.lambda_vecs_EG_.to_numpy()).all()
+        np.testing.assert_allclose(expgrad.lambda_vecs_EG_[1], [0.0, 1 / expgrad.eps])
+        assert expgrad.best_gap_ < expgrad.nu
+        assert expgrad.last_iter_ < expgrad.max_iter - 1
+        predictions = expgrad.predict(X, random_state=0)
+        assert np.isfinite(predictions).all()
+        assert (loss.eval(y, predictions) <= upper_bound).all()
+
+    @pytest.mark.parametrize("upper_bound", [25.0, 36_000.0], ids=["moderate", "very-negative"])
+    def test_lambda_normalization(self, upper_bound):
+        # A constant zero prediction gives group losses of 0 and 100.
+        y = np.array([0.0, 10.0])
+        groups = ["a", "b"]
+        expgrad = ExponentiatedGradient(
+            DummyRegressor(strategy="constant", constant=0),
+            BoundedGroupLoss(SquareLoss(0, 1000), upper_bound=upper_bound),
+            max_iter=2,
+            run_linprog_step=False,
+        )
+
+        expgrad.fit(np.zeros((len(y), 1)), y, sensitive_features=groups)
+
+        B = 1 / expgrad.eps
+        theta = (expgrad.eta0 / B) * (y**2 - upper_bound)
+        exp_theta = np.exp(theta)
+        expected = pd.Series(
+            B * exp_theta / (1 + exp_theta.sum()),
+            index=pd.Index(groups, name="group_id"),
+            name=1,
+        )
+        pd.testing.assert_series_equal(expgrad.lambda_vecs_EG_[1], expected, atol=0)
 
     def test_single_y_value(self):
         # Setup with data designed to result in "all single class"
