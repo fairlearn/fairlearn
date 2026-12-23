@@ -2,6 +2,7 @@
 # Licensed under the MIT License.
 from __future__ import annotations
 
+import inspect
 import logging
 from collections.abc import Callable
 
@@ -110,6 +111,11 @@ def plot_model_comparison(
 
     Notes
     -----
+    Metrics whose signature accepts the :code:`sensitive_features` keyword
+    receive the supplied features. Metrics with no inspectable signature
+    are called with just :code:`y_true` and :code:`y_pred`. Exceptions from
+    the metric propagate without retrying the call.
+
     To offer flexibility in stylistic features besides the aforementioned
     API options, one has at least three options: 1) supply matplotlib arguments
     to :code:`plot_model_comparison` as you normally
@@ -210,27 +216,19 @@ def plot_model_comparison(
         )
 
     # --- COMPUTE METRICS ---
-    # try-except structure because we expect: metric(y_true, y_pred, sensitive_attribute)
-    # but we have as fallback: metric(y_true, y_pred)
-    try:
-        x = array(
-            [
-                x_axis_metric(y_true, y_pred, sensitive_features=sensitive_features)
-                for y_pred in y_preds
-            ]
-        )
-    except TypeError:
-        x = array([x_axis_metric(y_true, y_pred) for y_pred in y_preds])
+    def _metric_values(metric):
+        # Check the calling convention once. A TypeError inside the metric must
+        # not cause every model to be scored again without sensitive features.
+        metric_kwargs = {"sensitive_features": sensitive_features}
+        try:
+            inspect.signature(metric).bind(y_true, y_preds[0], **metric_kwargs)
+        except (TypeError, ValueError):
+            metric_kwargs = {}
 
-    try:
-        y = array(
-            [
-                y_axis_metric(y_true, y_pred, sensitive_features=sensitive_features)
-                for y_pred in y_preds
-            ]
-        )
-    except TypeError:
-        y = array([y_axis_metric(y_true, y_pred) for y_pred in y_preds])
+        return array([metric(y_true, y_pred, **metric_kwargs) for y_pred in y_preds])
+
+    x = _metric_values(x_axis_metric)
+    y = _metric_values(y_axis_metric)
 
     # --- PLOTTING ---
     ax_supplied_ = ax is not None

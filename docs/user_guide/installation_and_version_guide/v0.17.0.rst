@@ -12,6 +12,12 @@ New features
 Bug fixes
 ---------
 
+* :func:`~fairlearn.metrics.plot_model_comparison` now propagates
+  :code:`TypeError` raised inside a metric. Previously, a failure on one
+  model could silently cause all models on that axis to be evaluated
+  without :code:`sensitive_features`.
+  :pr:`1865` by :user:`Dipesh Pandey <dipespandey>`.
+
 Documentation
 -------------
 
