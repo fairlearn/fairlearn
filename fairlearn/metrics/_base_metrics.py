@@ -23,6 +23,59 @@ _RESTRICTED_VALS_IF_POS_LABEL_NONE = (
 _NEED_POS_LABEL_IN_Y_VALS = "Must have pos_label in y values"
 
 
+def _rescale_sample_weight(sample_weight):
+    """Rescale weights only when weighted sums could overflow.
+
+    Weighted rates are invariant to multiplying every weight by a
+    constant, so dividing by the largest absolute weight keeps the
+    result unchanged while bounding each weight by 1 in magnitude.
+    Without this, finite weights such as ``[1e308, 1e308]`` overflow
+    when summed, and large integer weights overflow in integer
+    arithmetic. Narrow dtypes can also overflow while accumulating
+    small weights, for example ``int8`` weights in a dot product, so
+    integer and narrow floating weights are promoted to ``float64``.
+    Ordinary ``float64`` weights and non-finite weights are returned
+    unchanged, so existing behaviour is preserved for those.
+    """
+    if sample_weight is None:
+        return None
+    weights = _convert_to_ndarray_and_squeeze(sample_weight)
+    if weights.size == 0:
+        return weights
+    if weights.dtype == object:
+        try:
+            weights = weights.astype(float)
+        except (OverflowError, ValueError, TypeError):
+            # Integers beyond float range: divide in Python arithmetic,
+            # which handles arbitrary precision, to get ratios in [-1, 1].
+            try:
+                max_abs = max(abs(w) for w in weights)
+                if max_abs == 0:
+                    return weights
+                return np.array([w / max_abs for w in weights], dtype=float)
+            except (ValueError, TypeError):
+                return weights
+    max_abs = np.max(np.abs(weights.astype(float)))
+    if max_abs == 0 or not np.isfinite(max_abs):
+        return weights
+    if np.issubdtype(weights.dtype, np.integer):
+        # Accumulation can happen in the weight dtype itself, so the
+        # aggregate must fit that dtype as well as float64 exactly.
+        limit = min(float(np.iinfo(weights.dtype).max), 2.0**53)
+    elif np.issubdtype(weights.dtype, np.floating):
+        # float16 and float32 sums overflow far below the float64 range.
+        limit = min(float(np.finfo(weights.dtype).max), 1e250)
+    else:
+        limit = 1e250
+    if max_abs <= limit / weights.size:
+        if weights.dtype.kind in "iub" or (
+            weights.dtype.kind == "f" and weights.dtype.itemsize < 8
+        ):
+            return weights.astype(float)
+        return weights
+    return weights.astype(float) / max_abs
+
+
 def _get_labels_for_confusion_matrix(labels, pos_label):
     r"""Figure out the labels argument for skm.confusion_matrix.
 
@@ -127,7 +180,7 @@ def true_positive_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> fl
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -167,7 +220,7 @@ def true_negative_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> fl
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -207,7 +260,7 @@ def false_positive_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> f
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -247,7 +300,7 @@ def false_negative_rate(y_true, y_pred, sample_weight=None, pos_label=None) -> f
     tnr, fpr, fnr, tpr = skm.confusion_matrix(
         y_true,
         y_pred,
-        sample_weight=sample_weight,
+        sample_weight=_rescale_sample_weight(sample_weight),
         labels=unique_labels,
         normalize="true",
     ).ravel()
@@ -308,8 +361,14 @@ def mean_prediction(y_true, y_pred, sample_weight=None) -> float:
     y_p = _convert_to_ndarray_and_squeeze(y_pred)
     s_w = np.ones(len(y_p))
     if sample_weight is not None:
-        s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+        s_w = _rescale_sample_weight(sample_weight)
 
+    # Scale predictions the same way when their weighted sum could
+    # overflow, then scale the mean back.
+    if y_p.size and y_p.dtype != object:
+        max_abs = np.max(np.abs(y_p.astype(float)))
+        if np.isfinite(max_abs) and max_abs > 1e250 / y_p.size:
+            return max_abs * (np.dot(y_p.astype(float) / max_abs, s_w) / s_w.sum())
     return np.dot(y_p, s_w) / s_w.sum()
 
 
@@ -353,6 +412,6 @@ def selection_rate(y_true, y_pred, *, pos_label: Any = 1, sample_weight=None) ->
 
     s_w = np.ones(len(selected))
     if sample_weight is not None:
-        s_w = _convert_to_ndarray_and_squeeze(sample_weight)
+        s_w = _rescale_sample_weight(sample_weight)
 
     return np.dot(selected, s_w) / s_w.sum()
