@@ -12,6 +12,12 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` with
+  :code:`constraints="equalized_odds"` accepts labels in a pandas
+  :code:`DataFrame` whose column is not called :code:`0`. Previously,
+  :code:`fit` raised a :code:`KeyError`: :pr:`1904` by
+  :user:`prabaljainn`.
+
 Documentation
 -------------
 
