@@ -123,6 +123,10 @@ class _AdversarialFairness(BaseEstimator):
         is used directly. If a callable :code:`fn` is passed, we call this
         callable and pass our model, and set the result of this call
         as the optimizer, so: :code:`predictor_optimizer=fn(predictor_model)`.
+        An optimizer instance stays tied to the parameters it was created or
+        first used with. To call :code:`fit` more than once with
+        :code:`warm_start=False` on models that are built from lists, pass a
+        string or a callable instead, so each call creates a new optimizer.
 
     adversary_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. Defined similarly as
@@ -914,6 +918,10 @@ class AdversarialFairnessClassifier(ClassifierMixin, _AdversarialFairness):
         is used directly. If a callable :code:`fn` is passed, we call this
         callable and pass our model, and set the result of this call
         as the optimizer, so: :code:`predictor_optimizer=fn(predictor_model)`.
+        An optimizer instance stays tied to the parameters it was created or
+        first used with. To call :code:`fit` more than once with
+        :code:`warm_start=False` on models that are built from lists, pass a
+        string or a callable instead, so each call creates a new optimizer.
 
     adversary_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. Defined similarly as
@@ -1114,6 +1122,10 @@ class AdversarialFairnessRegressor(RegressorMixin, _AdversarialFairness):
         is used directly. If a callable :code:`fn` is passed, we call this
         callable and pass our model, and set the result of this call
         as the optimizer, so: :code:`predictor_optimizer=fn(predictor_model)`.
+        An optimizer instance stays tied to the parameters it was created or
+        first used with. To call :code:`fit` more than once with
+        :code:`warm_start=False` on models that are built from lists, pass a
+        string or a callable instead, so each call creates a new optimizer.
 
     adversary_optimizer : str, torch.optim, keras.optimizers, callable, default = 'Adam'
         The optimizer class to use. Defined similarly as
