@@ -8,8 +8,10 @@ from copy import deepcopy
 import numpy as np
 import pandas as pd
 import pytest
+from numpy.testing import assert_allclose
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.datasets import make_classification
+from sklearn.linear_model import LogisticRegression
 
 from fairlearn.postprocessing import ThresholdOptimizer
 from fairlearn.postprocessing._threshold_optimizer import (
@@ -1100,3 +1102,24 @@ def test_threshold_optimizer_works_with_3d_X():
     )
 
     assert len(preds) == len(y)
+
+
+@pytest.mark.parametrize("constraints", ["demographic_parity", "equalized_odds"])
+def test_fit_with_named_dataframe_labels(constraints):
+    X = pd.DataFrame({"feature": [0, 1, 2, 3, 0, 1, 2, 3]})
+    y = [0, 0, 1, 1, 0, 1, 0, 1]
+    sensitive_features = ["a"] * 4 + ["b"] * 4
+    # prefit, so that only ThresholdOptimizer sees the DataFrame labels
+    estimator = LogisticRegression().fit(X, y)
+
+    predictions = []
+    for labels in (y, pd.DataFrame({"label": y})):
+        optimizer = ThresholdOptimizer(
+            estimator=estimator,
+            constraints=constraints,
+            prefit=True,
+            predict_method="predict_proba",
+        ).fit(X, labels, sensitive_features=sensitive_features)
+        predictions.append(optimizer._pmf_predict(X, sensitive_features=sensitive_features))
+
+    assert_allclose(predictions[1], predictions[0])

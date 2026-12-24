@@ -583,7 +583,7 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
 
         n = len(labels)
 
-        n_positive = labels.sum().loc[0] if isinstance(labels, pd.DataFrame) else sum(labels)
+        n_positive = np.sum(np.asarray(labels))
         n_negative = n - n_positive
         self._tradeoff_curve = {}
         self._x_grid = np.linspace(0, 1, self.grid_size + 1)
