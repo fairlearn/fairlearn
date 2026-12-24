@@ -19,6 +19,7 @@ authors = [
     { name = "Allie Saizan" },
     { name = "Tamara Atanasoska" },
     { name = "Tahar Allouche" },
+    { name = "Parul Gupta" },
 ]
 classifiers = [
     "Programming Language :: Python :: 3.12",
