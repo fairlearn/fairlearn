@@ -78,7 +78,8 @@ def _plot_curve(ax, sensitive_feature, x_col, y_col, points):
 def _raise_if_not_threshold_optimizer(obj):
     if not isinstance(obj, ThresholdOptimizer):
         raise ValueError(
-            f"Argument {obj.__name__} needs to be of type {ThresholdOptimizer.__name__}."
+            f"Argument threshold_optimizer needs to be of type {ThresholdOptimizer.__name__}, "
+            f"got {type(obj).__name__}."
         )
 
 

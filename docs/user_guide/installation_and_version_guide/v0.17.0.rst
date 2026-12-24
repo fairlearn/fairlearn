@@ -12,6 +12,12 @@ New features
 Bug fixes
 ---------
 
+* :func:`~fairlearn.postprocessing.plot_threshold_optimizer` raises the
+  documented :class:`ValueError` when it is given an object that is not a
+  :class:`~fairlearn.postprocessing.ThresholdOptimizer`. Previously, building
+  the error message failed with an :class:`AttributeError`: :pr:`1903` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 
