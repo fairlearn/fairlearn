@@ -145,3 +145,9 @@ class TestPlots:
         assert fig.bbox.contains(legend_bounds.x0, legend_bounds.y0)
         assert fig.bbox.contains(legend_bounds.x1, legend_bounds.y1)
         assert fig.get_constrained_layout() == constrained_layout
+
+    def test_plot_wrong_type_raises(self):
+        with pytest.raises(
+            ValueError, match="threshold_optimizer needs to be of type ThresholdOptimizer"
+        ):
+            plot_threshold_optimizer(ExamplePredictor(scores_ex), show_plot=False)
