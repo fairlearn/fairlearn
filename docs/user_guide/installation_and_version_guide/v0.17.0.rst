@@ -12,6 +12,13 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` and
+  :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` initialize new
+  models on every call to :code:`fit` when :code:`warm_start=False`, as
+  documented. Previously, a second :code:`fit` continued training the models
+  from the first one. To keep training, use :code:`warm_start=True` or
+  :code:`partial_fit`: :pr:`1895` by :user:`Tushar Sharma <tushar-mahalya>`.
+
 Documentation
 -------------
 
