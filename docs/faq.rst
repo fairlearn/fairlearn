@@ -209,7 +209,7 @@ Does Fairlearn work for image and text data?
     data it is operating on).
 
 Is Fairlearn available in languages other than Python?
-    For the moment, we only support Python >= 3.11
+    Fairlearn requires Python 3.12 or newer.
 
 Can I contribute to Fairlearn?
     Absolutely! Please see our :ref:`contributor guide <contributor_guide>` to
