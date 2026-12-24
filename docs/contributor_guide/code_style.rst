@@ -66,7 +66,7 @@ The initial blocking scope contains three already-annotated metrics helpers:
 The explicit file selection in ``[tool.ty.src]`` keeps local and CI checks aligned.
 Imports are still resolved, but a passing check does not mean that the rest of
 Fairlearn, dynamic estimator interfaces, or the public typing contract is verified.
-The language target is the minimum supported Python version, 3.11.
+The language target is the minimum supported Python version, 3.12.
 
 The checker and pandas stubs are pinned in the typing group and resolved in ``uv.lock``.
 Refresh them deliberately, rerun the check and affected metrics tests, and investigate
