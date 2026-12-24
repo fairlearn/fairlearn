@@ -212,6 +212,17 @@ class TestTwoFeatures:
         result = target._process_features("Unused", rf, y_true)
         self._common_validations(result, ["Alpha", "Beta"])
 
+    def test_dictionary_of_series_ignores_index(self):
+        a, b, y_true = self._get_raw_data()
+
+        rf = {"Alpha": pd.Series(a, index=[3, 2, 1, 0]), "Beta": pd.Series(b)}
+        target = _get_raw_MetricFrame()
+        result = target._process_features("Unused", rf, y_true)
+        self._common_validations(result, ["Alpha", "Beta"])
+        # Rows must stay in the order given, to line up with y_true
+        assert result[0].raw_feature_ == a
+        assert result[1].raw_feature_ == b
+
     def test_tuple_entries(self):
         raw_feature = [(1, 2), (1, 2), (3, 4), (5, 6)]
         y_true = pd.Series([0, 0, 1, 1])

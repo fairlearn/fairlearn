@@ -1070,6 +1070,12 @@ class MetricFrame:
             else:
                 raise ValueError(_FEATURE_LIST_NONSCALAR)
         elif isinstance(features, dict):
+            # Rows are matched by position, as for the other input types, so drop
+            # the index to stop pandas from aligning the Series on their labels
+            features = {
+                name: value.reset_index(drop=True) if isinstance(value, pd.Series) else value
+                for name, value in features.items()
+            }
             try:
                 df = pd.DataFrame.from_dict(features)
             except ValueError as ve:
