@@ -12,6 +12,11 @@ New features
 Bug fixes
 ---------
 
+* :func:`~fairlearn.metrics.plot_model_comparison` names :code:`axis_labels`
+  instead of the passed value in the error for an unsupported
+  :code:`axis_labels` type: :pr:`1881` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 

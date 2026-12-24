@@ -165,8 +165,8 @@ def plot_model_comparison(
     else:
         raise ValueError(
             _INPUT_DATA_FORMAT_ERROR_MESSAGE.format(
-                axis_labels,
-                "boolean or tuple of two strings",
+                "axis_labels",
+                "boolean or list or tuple of two strings",
                 type(axis_labels).__name__,
             )
         )
