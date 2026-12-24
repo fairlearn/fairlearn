@@ -152,6 +152,30 @@ def test_derived_difference_both_arg_types_default_sample_param_names():
     assert actual == grouped.difference()
 
 
+@pytest.mark.parametrize("sample_param_names", [None, []])
+def test_derived_no_sample_param_names(sample_param_names):
+    def scaled_accuracy(y_true, y_pred, sample_weight):
+        # sample_weight is a scalar here, so it must not be split by group
+        return skm.accuracy_score(y_true, y_pred) * sample_weight
+
+    my_fn = metrics.make_derived_metric(
+        metric=scaled_accuracy,
+        transform="group_max",
+        sample_param_names=sample_param_names,
+    )
+    scaled_by_two = functools.partial(scaled_accuracy, sample_weight=2)
+    scaled_by_two.__name__ = "scaled_by_two"
+    grouped = metrics.MetricFrame(
+        metrics=scaled_by_two,
+        y_true=y_t,
+        y_pred=y_p,
+        sensitive_features=gid,
+    )
+
+    actual = my_fn(y_t, y_p, sensitive_features=gid, sample_weight=2)
+    assert actual == grouped.group_max()
+
+
 def test_derived_ratio_between_groups():
     my_fn = metrics.make_derived_metric(
         metric=skm.precision_score,
