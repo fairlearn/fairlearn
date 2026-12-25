@@ -8,8 +8,10 @@ import pandas as pd
 import pytest
 from sklearn.base import clone
 from sklearn.dummy import DummyClassifier
+from sklearn.exceptions import NotFittedError
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, zero_one_loss
+from sklearn.utils.validation import check_is_fitted
 
 from fairlearn.metrics import (
     MetricFrame,
@@ -1174,6 +1176,23 @@ class TestExponentiatedGradientSmoke:
         np.testing.assert_array_equal(
             expgrad.predict(X, random_state=0), fresh.predict(X, random_state=0)
         )
+
+    @pytest.mark.parametrize("nu", [None, 0.01])
+    def test_failed_fit_does_not_mark_fitted(self, nu):
+        X, y, _ = _get_data()
+        expgrad = ExponentiatedGradient(LogisticRegression(), DemographicParity(), nu=nu)
+
+        with pytest.raises(TypeError, match="sensitive_features"):
+            expgrad.fit(X, y)
+
+        assert expgrad.nu == nu
+        assert not hasattr(expgrad, "nu_")
+        with pytest.raises(NotFittedError):
+            check_is_fitted(expgrad)
+        with pytest.raises(NotFittedError):
+            expgrad.predict(X)
+        with pytest.raises(NotFittedError):
+            expgrad._pmf_predict(X)
 
     def test_single_y_value(self):
         # Setup with data designed to result in "all single class"
