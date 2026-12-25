@@ -12,6 +12,11 @@ New features
 Bug fixes
 ---------
 
+* The error raised by the plotting functions when matplotlib is missing, and the
+  :ref:`installation guide <installation_guide>`, now say to install
+  :code:`matplotlib` instead of an extra that was removed in v0.9.0:
+  :pr:`1906` by :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 

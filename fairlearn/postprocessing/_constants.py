@@ -8,7 +8,7 @@ SENSITIVE_FEATURE_KEY = "sensitive_feature"
 OUTPUT_SEPARATOR = "-" * 65
 
 _MATPLOTLIB_IMPORT_ERROR_MESSAGE = (
-    "Please make sure to install fairlearn[customplots] to use the postprocessing plots."
+    "Please make sure to install matplotlib to use the plotting functions."
 )
 BASE_ESTIMATOR_NONE_ERROR_MESSAGE = "The base estimator cannot be `None`."
 UNSEEN_SENSITIVE_FEATURES_ERROR_MESSAGE = (
