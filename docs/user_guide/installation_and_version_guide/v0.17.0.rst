@@ -15,7 +15,7 @@ Bug fixes
 * :func:`~fairlearn.metrics.make_derived_metric` accepts metrics built with
   :func:`functools.partial`, including to bind an argument called
   :code:`method`, as its error message recommends:
-  :pr:`XXXX` by :user:`Valentin Proux <valentinproux>`.
+  :pr:`1906` by :user:`Valentin Proux <valentinproux>`.
 
 Documentation
 -------------
