@@ -167,7 +167,7 @@ class MetricFrame:
         Use stratification for intervals conditional on the observed group sizes.
         See the :ref:`User Guide <stratified_bootstrap>` for an example.
 
-        .. versionadded:: 0.16.0
+        .. versionadded:: 0.17.0
 
     Examples
     --------
@@ -840,6 +840,13 @@ class MetricFrame:
         -------
         typing.Any or pandas.Series or pandas.DataFrame
             The exact type follows the table in :attr:`.MetricFrame.overall`.
+
+        Raises
+        ------
+        ValueError
+            If ``method`` is not one of ``'between_groups'`` or ``'to_overall'``,
+            if ``errors`` is not one of ``'raise'`` or ``'coerce'``, or if
+            ``errors='raise'`` and a metric result is not a scalar.
         """
         if errors not in _VALID_ERROR_STRING:
             raise ValueError(_INVALID_ERRORS_VALUE_ERROR_MESSAGE)
@@ -872,6 +879,12 @@ class MetricFrame:
         ----------
         method : string {'between_groups', 'to_overall'}, default :code:`between_groups`
             How to compute the aggregate.
+
+        Raises
+        ------
+        ValueError
+            If ``method`` is not one of ``'between_groups'`` or ``'to_overall'``, or
+            if ``n_boot`` and ``ci_quantiles`` were not specified in the constructor.
         """
         if method not in _COMPARE_METHODS:
             raise ValueError(_INVALID_COMPARE_METHOD.format(method))
@@ -920,6 +933,13 @@ class MetricFrame:
         -------
         typing.Any or pandas.Series or pandas.DataFrame
             The exact type follows the table in :attr:`.MetricFrame.overall`.
+
+        Raises
+        ------
+        ValueError
+            If ``method`` is not one of ``'between_groups'`` or ``'to_overall'``,
+            if ``errors`` is not one of ``'raise'`` or ``'coerce'``, or if
+            ``errors='raise'`` and a metric result is not a scalar.
         """
         if errors not in _VALID_ERROR_STRING:
             raise ValueError(_INVALID_ERRORS_VALUE_ERROR_MESSAGE)
@@ -952,6 +972,12 @@ class MetricFrame:
         ----------
         method : string {'between_groups', 'to_overall'}, default :code:`between_groups`
             How to compute the aggregate.
+
+        Raises
+        ------
+        ValueError
+            If ``method`` is not one of ``'between_groups'`` or ``'to_overall'``, or
+            if ``n_boot`` and ``ci_quantiles`` were not specified in the constructor.
         """
         if method not in _COMPARE_METHODS:
             raise ValueError(_INVALID_COMPARE_METHOD.format(method))
