@@ -4,10 +4,11 @@ from contextlib import AbstractContextManager
 from contextlib import nullcontext as does_not_raise
 
 import numpy as np
+import pandas as pd
 import pytest
 import sklearn.metrics as skm
 
-from fairlearn.metrics import MetricFrame, count
+from fairlearn.metrics import MetricFrame, count, mean_prediction, selection_rate
 
 from .data_for_test import g_1, g_2, y_p, y_t
 
@@ -622,3 +623,183 @@ def test_bootstrapping_can_handle_missing_sensitive_feature_values_in_samples() 
             n_boot=3,
             random_state=random_state,
         )
+
+
+class TestStratifiedBootstrap:
+    @pytest.mark.filterwarnings("ignore:All-NaN slice encountered:RuntimeWarning")
+    def test_joint_sensitive_and_control_strata(self):
+        # All marginal levels occur. Some four-way combinations are absent and
+        # some contain only one row, so preserving marginal counts is insufficient.
+        sensitive = {
+            "language": ["x", "x", "y", "y", "x", "x", "y"],
+            "channel": [0, 1, 0, 1, 0, 1, 1],
+        }
+        control = {"site": ["a", "a", "b", "b", "b", "a", "b"], "period": [1, 2, 1, 2, 2, 2, 2]}
+        frame = MetricFrame(
+            metrics={"n": count, "rate": selection_rate},
+            y_true=[1] * 7,
+            y_pred=[1, 1, 0, 1, 0, 0, 0],
+            sensitive_features=sensitive,
+            control_features=control,
+            n_boot=9,
+            ci_quantiles=QUANTILES,
+            random_state=9,
+            bootstrap_stratify=True,
+        )
+        for interval in frame.by_group_ci:
+            pd.testing.assert_series_equal(interval["n"], frame.by_group["n"], check_dtype=False)
+            assert np.isnan(interval.loc[("a", 1, "y", 0), "rate"])
+            assert interval.loc[("a", 1, "x", 0), "rate"] == 1
+        for interval in frame.overall_ci:
+            pd.testing.assert_series_equal(interval["n"], frame.overall["n"], check_dtype=False)
+        for interval in frame.difference_ci():
+            pd.testing.assert_series_equal(
+                interval["n"], frame.difference()["n"], check_dtype=False
+            )
+
+    def test_rows_and_sample_parameters_are_drawn_together(self):
+        row_ids = np.arange(10)
+        groups = np.array(["x", "y"] * 5)
+        samples = []
+
+        def record_sample(y_true, y_pred, *, sample_weight):
+            np.testing.assert_array_equal(y_pred, y_true + 1)
+            np.testing.assert_array_equal(sample_weight, 2 * y_true)
+            if len(y_true) == len(row_ids):
+                samples.append(y_true.copy())
+            return len(y_true)
+
+        MetricFrame(
+            metrics=record_sample,
+            y_true=row_ids,
+            y_pred=row_ids + 1,
+            sensitive_features=groups,
+            sample_params={"sample_weight": 2 * row_ids},
+            n_boot=5,
+            ci_quantiles=[0.5],
+            random_state=42,
+            bootstrap_stratify=True,
+        )
+        original, *replicates = samples
+        np.testing.assert_array_equal(original, row_ids)
+        assert len(replicates) == 5
+        for sampled in replicates:
+            np.testing.assert_array_equal(groups[sampled], groups)
+        assert any(len(np.unique(sampled)) < len(row_ids) for sampled in replicates)
+        assert len({tuple(sampled) for sampled in replicates}) > 1
+        # Reusing a seed for each equal-sized stratum would pair their draws.
+        assert any(
+            not np.array_equal(sampled[::2] // 2, sampled[1::2] // 2) for sampled in replicates
+        )
+
+    @pytest.mark.parametrize("seed_factory", [int, np.int64, np.random.RandomState])
+    def test_reproducible_seed(self, seed_factory):
+        kwargs = {
+            "metrics": mean_prediction,
+            "y_true": [0] * 6,
+            "y_pred": [0, 1, 4, 3, 8, 1],
+            "sensitive_features": ["a", "b"] * 3,
+            "n_boot": 7,
+            "ci_quantiles": QUANTILES,
+            "bootstrap_stratify": np.bool_(True),
+        }
+        first = MetricFrame(**kwargs, random_state=seed_factory(123))
+        second = MetricFrame(**kwargs, random_state=seed_factory(123))
+        assert first.overall_ci == second.overall_ci
+        for left, right in zip(first.by_group_ci, second.by_group_ci, strict=True):
+            pd.testing.assert_series_equal(left, right)
+        assert first.overall_ci[0] < first.overall_ci[-1]
+
+    @pytest.mark.parametrize("options", [{}, {"bootstrap_stratify": False}])
+    def test_default_draws_from_entire_dataset(self, options):
+        y_pred = [0, 0, 1, 1, 1, 1]
+        n_boot = 10
+        frame = MetricFrame(
+            metrics=selection_rate,
+            y_true=y_pred,
+            y_pred=y_pred,
+            sensitive_features=y_pred,
+            n_boot=n_boot,
+            ci_quantiles=QUANTILES,
+            random_state=0,
+            **options,
+        )
+        seeds = np.random.default_rng(0).integers(
+            np.iinfo(np.uint32).max, size=n_boot, dtype=np.uint32
+        )
+        population = pd.Series(y_pred)
+        rates = [population.sample(frac=1, replace=True, random_state=s).mean() for s in seeds]
+        np.testing.assert_allclose(frame.overall_ci, np.quantile(rates, QUANTILES))
+
+    def test_single_observation(self):
+        frame = MetricFrame(
+            metrics=count,
+            y_true=[0],
+            y_pred=[1],
+            sensitive_features=["a"],
+            n_boot=3,
+            ci_quantiles=QUANTILES,
+            random_state=0,
+            bootstrap_stratify=True,
+        )
+        assert frame.overall_ci == [1.0] * len(QUANTILES)
+        assert all(interval.loc["a"] == 1 for interval in frame.by_group_ci)
+
+    @pytest.mark.filterwarnings("ignore:All-NaN slice encountered:RuntimeWarning")
+    def test_zero_weight_stratum(self):
+        def weighted_rate(y_true, y_pred, *, sample_weight):
+            if not sample_weight.any():
+                return np.nan
+            return np.average(y_pred, weights=sample_weight)
+
+        frame = MetricFrame(
+            metrics=weighted_rate,
+            y_true=[0, 0, 1],
+            y_pred=[0, 0, 1],
+            sensitive_features=["a", "a", "b"],
+            sample_params={"sample_weight": [0, 0, 2]},
+            n_boot=3,
+            ci_quantiles=[0.5],
+            random_state=0,
+            bootstrap_stratify=True,
+        )
+        assert frame.overall_ci == [1.0]
+        assert np.isnan(frame.by_group_ci[0]["a"])
+
+    @pytest.mark.parametrize("value", [None, 0, 1, "False", [True]])
+    def test_stratify_requires_boolean(self, value):
+        with pytest.raises(ValueError, match="bootstrap_stratify must be a boolean"):
+            MetricFrame(
+                metrics=count,
+                y_true=[1],
+                y_pred=[1],
+                sensitive_features=["a"],
+                bootstrap_stratify=value,
+            )
+
+    def test_stratify_alone_does_not_enable_bootstrap(self):
+        frame = MetricFrame(
+            metrics=count,
+            y_true=[1],
+            y_pred=[1],
+            sensitive_features=["a"],
+            bootstrap_stratify=True,
+        )
+        assert frame.overall == 1
+        with pytest.raises(ValueError, match="Could not compute confidence intervals"):
+            _ = frame.overall_ci
+
+    @pytest.mark.parametrize("key", ["sensitive_features", "control_features"])
+    def test_missing_group_key(self, key):
+        features = {"sensitive_features": ["a", "b"]}
+        features[key] = [1, np.nan]
+        with pytest.raises(ValueError, match="contains missing values"):
+            MetricFrame(
+                metrics=count,
+                y_true=[1, 0],
+                y_pred=[1, 0],
+                n_boot=3,
+                ci_quantiles=[0.5],
+                bootstrap_stratify=True,
+                **features,
+            )
