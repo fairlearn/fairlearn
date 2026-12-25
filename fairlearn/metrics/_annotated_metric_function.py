@@ -5,13 +5,10 @@ from __future__ import annotations
 import logging
 import warnings
 from collections.abc import Callable
-from typing import Generic, TypeVar
 
 import narwhals.stable.v1 as nw
 import numpy as np
 from narwhals.typing import IntoDataFrame
-
-R = TypeVar("R")
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +18,7 @@ _METRIC_FUNCTION_NONE = "Found 'None' instead of metric function"
 _METRIC_FUNCTION_NOT_CALLABLE = "Object passed as metric function not callable"
 
 
-class AnnotatedMetricFunction(Generic[R]):
+class AnnotatedMetricFunction[R]:
     """Wraps functions to make them callable with a DataFrame argument.
 
     The :class:`MetricFrame` makes extensive use of `pandas` DataFrames
@@ -98,12 +95,13 @@ class AnnotatedMetricFunction(Generic[R]):
         expected types are passed to the underlying metric function.
         """
         df_nw = nw.from_native(df, eager_only=True, pass_through=False)
+        assert isinstance(df_nw, nw.DataFrame)
         args = [
-            np.stack(df_nw.get_column(arg_name).to_numpy())
+            np.stack(list(df_nw.get_column(arg_name).to_numpy()))
             for arg_name in self.postional_argument_names
         ]
         kwargs = {
-            func_arg_name: np.stack(df_nw.get_column(data_arg_name).to_numpy())
+            func_arg_name: np.stack(list(df_nw.get_column(data_arg_name).to_numpy()))
             for func_arg_name, data_arg_name in self.kw_argument_mapping.items()
         }
         return self.func(*args, **kwargs)
