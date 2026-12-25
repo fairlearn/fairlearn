@@ -1,11 +1,12 @@
 # Copyright (c) Microsoft Corporation and Fairlearn contributors.
 # Licensed under the MIT License.
 
-from typing import Literal
+from itertools import pairwise
+from typing import Any, Literal
 
 import narwhals.stable.v1 as nw
 import numpy as np
-from narwhals.typing import IntoDataFrame, IntoDataFrameT
+from narwhals.typing import IntoDataFrameT
 from numpy.typing import NDArray
 from sklearn.utils import Bunch
 
@@ -36,7 +37,7 @@ def _extend_confusion_matrix(*, true_positives, false_positives, true_negatives,
 
     Parameters
     ----------
-    true_positives, false_positives, true_negatives, false_negatives : int
+    true_positives, false_positives, true_negatives, false_negatives : int or array-like
         The counts appearing in the confusion matrix.
 
     Returns
@@ -44,10 +45,10 @@ def _extend_confusion_matrix(*, true_positives, false_positives, true_negatives,
     result : sklearn.utils.Bunch
         Dictionary-like object, with attributes:
 
-        true_positives, false_positives, true_negatives, false_negatives : int
+        true_positives, false_positives, true_negatives, false_negatives : int or array-like
             The provided counts.
 
-        predicted_positives, predicted_negatives, positives, negatives, n : int
+        predicted_positives, predicted_negatives, positives, negatives, n : int or array-like
             Derived counts.
     """
     return Bunch(
@@ -116,9 +117,8 @@ def _tradeoff_curve(
         The convex hull over the achievable trade-off points with columns
         'x', 'y', and 'operation'.
     """
-    nw_data = nw.from_native(data, eager_only=True, pass_through=False)
     points_sorted = _calculate_tradeoff_points(
-        nw_data, sensitive_feature_value, flip=flip, x_metric=x_metric, y_metric=y_metric
+        data, sensitive_feature_value, flip=flip, x_metric=x_metric, y_metric=y_metric
     )
     return _filter_points_to_get_convex_hull(points_sorted)
 
@@ -140,7 +140,8 @@ def _filter_points_to_get_convex_hull(points_sorted: IntoDataFrameT) -> IntoData
     -----
     Uses Andrew's monotone chain convex hull algorithm :footcite:`wikibooks2010monotone`
     """
-    selected_rows, selected_indexes = [], []
+    selected_rows: list[dict[str, Any]] = []
+    selected_indexes: list[int] = []
     output_cols = ("x", "y", "operation")
     nw_points_sorted = nw.from_native(points_sorted, eager_only=True).select(*output_cols)
 
@@ -287,8 +288,7 @@ def _calculate_tradeoff_points(
 ) -> IntoDataFrameT:
     """Calculate the ROC points from the scores and labels.
 
-    This is done by iterating through all possible
-    thresholds that could be set based on the available scores.
+    Compute confusion counts at the boundaries between distinct scores.
 
     Parameters
     ----------
@@ -297,8 +297,8 @@ def _calculate_tradeoff_points(
     sensitive_feature_value : str, int
         The sensitive feature value of the samples provided in `data`.
     flip : bool, default=False
-        If True `flip` points below the ROC diagonal into points above by
-        applying negative weights; if False does not allow flipping.
+        If True, also include the points obtained by predicting positive below
+        each threshold.
     x_metric : str, default="false_positive_rate"
         The metric to use for the x-axis. Possible values are:
         "selection_rate", "true_positive_rate", "false_positive_rate",
@@ -314,110 +314,53 @@ def _calculate_tradeoff_points(
         The ROC curve points with their corresponding threshold operations.
     """
     nw_data = nw.from_native(data, eager_only=True, pass_through=False)
-    scores, labels, n, n_positive, n_negative = _get_scores_labels_and_counts(nw_data)
-
+    n_positive = nw_data.get_column(LABEL_KEY).to_numpy().sum(dtype=np.int64)
+    n_negative = len(nw_data) - n_positive
     if n_positive == 0 or n_negative == 0:
         raise ValueError(DEGENERATE_LABELS_ERROR_MESSAGE.format(sensitive_feature_value))
 
-    scores.append(-np.inf)
-    labels.append(np.nan)
+    sorted_data = nw_data.sort(by=SCORE_KEY, descending=True)
+    scores = sorted_data.get_column(SCORE_KEY).to_numpy()
+    labels = sorted_data.get_column(LABEL_KEY).to_numpy()
 
-    # Iterate through all samples which are sorted by decreasing scores.
-    # Setting the threshold between two scores means that everything smaller
-    # than the threshold gets a label of 0 while everything larger than the
-    # threshold gets a label of 1. Flipping labels is an option if flipping
-    # labels provides better accuracy.
-    i = 0
-    count = [0, 0]
-    x_list, y_list, operation_list = [], [], []
+    # A threshold can only include a whole block of equal scores. At a block
+    # boundary, its position is the number of samples predicted positive.
+    boundaries = np.flatnonzero(scores[1:] != scores[:-1]) + 1
+    predicted_positive = np.r_[0, boundaries, len(labels)]
+    positive_at_boundaries = np.cumsum(labels, dtype=np.int64)[predicted_positive[1:] - 1]
+    true_positive = np.r_[0, positive_at_boundaries]
+    false_positive = predicted_positive - true_positive
 
-    x_metric_fn = METRIC_DICT[x_metric]
-    y_metric_fn = METRIC_DICT[y_metric]
+    # Use Python scalars for the midpoint: integer addition must not overflow,
+    # and narrowing scores to float before finding their sum can change the threshold.
+    distinct_scores = scores[predicted_positive[:-1]].tolist()
+    distinct_scores.append(-np.inf)
+    thresholds = [np.inf]
+    thresholds.extend((high + low) / 2 for high, low in pairwise(distinct_scores))
 
-    while i < n:
-        # special handling of the initial point
-        if x_list == []:
-            threshold = np.inf
-        else:
-            threshold = scores[i]
-            while scores[i] == threshold:
-                count[labels[i]] += 1
-                i += 1
-            threshold = (threshold + scores[i]) / 2
+    operators = (">", "<") if flip else (">",)
+    if flip:
+        # For each threshold, keep its two operations adjacent. This gives
+        # identical metric pairs their original ordering when sorted below.
+        true_positive = np.column_stack((true_positive, n_positive - true_positive)).ravel()
+        false_positive = np.column_stack((false_positive, n_negative - false_positive)).ravel()
 
-        actual_counts = _extend_confusion_matrix(
-            false_positives=count[0],
-            true_positives=count[1],
-            true_negatives=(n_negative - count[0]),
-            false_negatives=(n_positive - count[1]),
-        )
-        operations = [(">", actual_counts)]
-
-        if flip:
-            flipped_counts = _extend_confusion_matrix(
-                false_positives=(n_negative - count[0]),
-                true_positives=(n_positive - count[1]),
-                true_negatives=count[0],
-                false_negatives=count[1],
-            )
-
-            operations.append(("<", flipped_counts))
-
-        for operation_string, counts in operations:
-            x_list.append(x_metric_fn(counts))
-            y_list.append(y_metric_fn(counts))
-            operation_list.append(ThresholdOperation(operation_string, threshold))
-
+    counts = _extend_confusion_matrix(
+        true_positives=true_positive,
+        false_positives=false_positive,
+        true_negatives=n_negative - false_positive,
+        false_negatives=n_positive - true_positive,
+    )
+    operations = [
+        ThresholdOperation(op, threshold) for threshold in thresholds for op in operators
+    ]
     return nw.maybe_reset_index(
         nw.from_dict(
-            {"x": x_list, "y": y_list, "operation": operation_list},
+            {
+                "x": METRIC_DICT[x_metric](counts),
+                "y": METRIC_DICT[y_metric](counts),
+                "operation": operations,
+            },
             native_namespace=nw.get_native_namespace(nw_data),
         ).sort(by=["x", "y"])
     ).to_native()
-
-
-def _get_scores_labels_and_counts(data: IntoDataFrame) -> tuple[list, list, int, int, int]:
-    """Order samples by scores, counting number of positive, negative, and overall samples.
-
-    The samples are sorted into descending order.
-
-    Parameters
-    ----------
-    data : :class:`pandas:pandas.DataFrame`, :class:`polars:polars.DataFrame` or :class:`pyarrow:pyarrow.Table`
-        The DataFrame containing scores and labels.
-
-    Returns
-    -------
-    result : tuple[list, list, int, int, int]
-        A tuple containing the sorted scores, labels, the number of samples, \
-        the number of positive samples, and the number of negative samples.
-    """
-    data_sorted = nw.from_native(data, eager_only=True, pass_through=False).sort(
-        by=SCORE_KEY, descending=True
-    )
-
-    scores = data_sorted.get_column(SCORE_KEY)
-    labels = data_sorted.get_column(LABEL_KEY)
-
-    n, n_positive, n_negative = _get_counts(labels)
-
-    return scores.to_list(), labels.to_list(), n, n_positive, n_negative
-
-
-def _get_counts(labels: nw.Series) -> tuple[int, int, int]:
-    """Return the overall, positive, and negative counts of the labels.
-
-    Parameters
-    ----------
-    labels : list
-        The labels of the samples.
-
-    Returns
-    -------
-    result : tuple[int, int, int]
-        A tuple containing the overall, positive, and negative counts of the labels.
-    """
-    n = len(labels)
-    n_positive = labels.sum()
-    n_negative = n - n_positive
-    return n, n_positive, n_negative

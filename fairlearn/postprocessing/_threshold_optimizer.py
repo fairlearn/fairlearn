@@ -215,6 +215,11 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
     -----
     The procedure is based on the algorithm of
     Hardt et al. :footcite:`hardt2016equality`.
+    Within each group, it evaluates thresholds between consecutive distinct scores
+    and the two rules that select everyone or no one. A threshold includes or
+    excludes all samples tied at a score. Cumulative counts of positive and
+    negative labels at these boundaries determine the objective and constraint
+    values of each rule.
 
     Examples
     --------

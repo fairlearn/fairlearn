@@ -17,3 +17,8 @@ Documentation
 
 Other improvements
 ------------------
+
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` now evaluates candidate
+  thresholds in batches using cumulative label counts, improving fit time for
+  estimators that produce many distinct scores.
+  :pr:`1841` by :user:`LowmistLMT`.
