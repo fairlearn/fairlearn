@@ -24,6 +24,12 @@ absent during fitting.
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.ExponentiatedGradient` preserves its
+  :code:`nu` constructor parameter during fitting and stores the effective
+  convergence threshold in :code:`nu_`. With :code:`nu=None`, each fit
+  infers the threshold from its own training data instead of reusing the
+  previous fit's threshold: :pr:`1878` by :user:`Paul-Adeniyi`.
+
 * :class:`~fairlearn.reductions.ErrorRate` computes the correct error when
   the labels and the predictions both have an unsigned integer dtype such as
   :code:`np.uint8`. Previously, each false positive was wrapped around to

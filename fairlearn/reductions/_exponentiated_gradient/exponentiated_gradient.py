@@ -98,6 +98,12 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
         (defaults to `sample_weight`)
 
         .. versionadded:: 0.5.0
+
+    Attributes
+    ----------
+    nu_ : float
+        Convergence threshold used during fitting, inferred from the training
+        data when ``nu`` is None.
     """
 
     def __init__(
@@ -133,6 +139,7 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
         y : numpy.ndarray, pandas.DataFrame, pandas.Series, or list
             Label vector
         """
+        nu = self.nu
         lambda_vecs_EG_dict = {}
         lambda_vecs_LP_dict = {}
 
@@ -181,8 +188,8 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
             h, h_idx = lagrangian.best_h(lambda_vec)
 
             if t == 0:
-                if self.nu is None:
-                    self.nu = (
+                if nu is None:
+                    nu = (
                         _ACCURACY_MUL
                         * (h(X) - lagrangian.constraints._y_as_series).abs().std()
                         / np.sqrt(lagrangian.constraints.total_samples)
@@ -192,7 +199,7 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
                     "...eps=%.3f, B=%.1f, nu=%.6f, max_iter=%d",
                     self.eps,
                     B,
-                    self.nu,
+                    nu,
                     self.max_iter,
                 )
 
@@ -201,7 +208,7 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
             Qsum[h_idx] += 1.0
             gamma = lagrangian.gammas[h_idx]
             Q_EG = Qsum / Qsum.sum()
-            result_EG = lagrangian.eval_gap(Q_EG, lambda_EG, self.nu)
+            result_EG = lagrangian.eval_gap(Q_EG, lambda_EG, nu)
             gap_EG = result_EG.gap()
             gaps_EG.append(gap_EG)
 
@@ -210,7 +217,7 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
             else:
                 # saddle point optimization over the convex hull of
                 # classifiers returned so far
-                Q_LP, lambda_vec_LP, result_LP = lagrangian.solve_linprog(self.nu)
+                Q_LP, lambda_vec_LP, result_LP = lagrangian.solve_linprog(nu)
                 lambda_vecs_LP_dict[t] = lambda_vec_LP
                 gap_LP = result_LP.gap()
 
@@ -236,7 +243,7 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
                 gap_LP,
             )
 
-            if (gaps[t] < self.nu) and (t >= _MIN_ITER):
+            if (gaps[t] < nu) and (t >= _MIN_ITER):
                 # solution found
                 break
 
@@ -272,12 +279,13 @@ class ExponentiatedGradient(BaseEstimator, MetaEstimatorMixin):
         self.lambda_vecs_EG_ = pd.DataFrame(lambda_vecs_EG_dict)
         self.lambda_vecs_LP_ = pd.DataFrame(lambda_vecs_LP_dict)
         self.lambda_vecs_ = lagrangian.lambdas.copy()
+        self.nu_ = nu
 
         logger.debug(
             "...eps=%.3f, B=%.1f, nu=%.6f, max_iter=%d",
             self.eps,
             B,
-            self.nu,
+            nu,
             self.max_iter,
         )
         logger.debug(
