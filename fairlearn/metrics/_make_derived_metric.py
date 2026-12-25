@@ -6,6 +6,7 @@ import functools
 import inspect
 from collections.abc import Callable
 
+from ._annotated_metric_function import _DEFAULT_NAME
 from ._metric_frame import MetricFrame
 
 transform_options = [
@@ -37,8 +38,11 @@ class _DerivedMetric:
             raise ValueError(_METRIC_CALLABLE_ERROR)
         sig = inspect.signature(metric)
 
+        # A parameter bound by functools.partial() cannot clash with the transform parameters,
+        # but it is still listed in the signature.
+        bound_params = metric.keywords if isinstance(metric, functools.partial) else {}
         for param_name in parameters_for_transforms:
-            if param_name in sig.parameters:
+            if param_name in sig.parameters and param_name not in bound_params:
                 raise ValueError(_METHOD_ARG_ERROR.format(param_name))
         self._metric_fn = metric
 
@@ -65,7 +69,7 @@ class _DerivedMetric:
         dispatch_fn = functools.partial(self._metric_fn, **params)
         # Make sure there isn't a subsequent log message about
         # a nameless metric
-        bound_fn_name = self._metric_fn.__name__
+        bound_fn_name = getattr(self._metric_fn, "__name__", _DEFAULT_NAME)
         for k, v in sorted(params.items()):
             bound_fn_name = bound_fn_name + "_" + k + "_" + str(v)
         dispatch_fn.__name__ = bound_fn_name

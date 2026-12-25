@@ -244,6 +244,33 @@ def test_function_method_arg_rejected():
     assert context.value.args[0] == expected
 
 
+def test_partial_without_name():
+    my_fbeta = functools.partial(skm.fbeta_score, beta=0.6)
+    my_fn = metrics.make_derived_metric(metric=my_fbeta, transform="difference")
+    expected_fn = metrics.make_derived_metric(metric=skm.fbeta_score, transform="difference")
+
+    actual = my_fn(y_t, y_p, sensitive_features=gid, sample_weight=wgt)
+    expected = expected_fn(y_t, y_p, sensitive_features=gid, sample_weight=wgt, beta=0.6)
+    assert actual == expected
+
+
+def test_method_arg_bound_with_partial():
+    def scaled_accuracy(y_true, y_pred, method):
+        return skm.accuracy_score(y_true, y_pred) * {"half": 0.5, "full": 1.0}[method]
+
+    my_fn = metrics.make_derived_metric(
+        metric=functools.partial(scaled_accuracy, method="half"), transform="difference"
+    )
+    accuracy_difference = metrics.make_derived_metric(
+        metric=skm.accuracy_score, transform="difference"
+    )
+
+    # The 'method' given in the call is the one for the transform
+    actual = my_fn(y_t, y_p, sensitive_features=gid, method="to_overall")
+    expected = accuracy_difference(y_t, y_p, sensitive_features=gid, method="to_overall")
+    assert actual == pytest.approx(0.5 * expected)
+
+
 def test_bad_transform_rejected():
     expected = "Transform must be one of ['difference', 'group_min', 'group_max', 'ratio']"
 
