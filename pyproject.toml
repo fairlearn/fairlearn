@@ -85,7 +85,7 @@ tooling = [
 ]
 typing = [
     "ty==0.0.107",
-    "pandas-stubs==2.3.3.260113",
+    "pandas-stubs==3.1.2.261202",
 ]
 
 [tool.setuptools.dynamic]
