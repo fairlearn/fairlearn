@@ -59,9 +59,9 @@ set of variables.
 Modern machine learning practitioners have used the Boston Housing dataset as
 a benchmark to assess the performance of emerging supervised learning
 techniques.
-It's featured in `scipy lectures <https://scipy-lectures.org/packages/scikit-learn/auto_examples/plot_boston_prediction.html>`_,
+It's featured in `scipy lectures <https://web.archive.org/web/20220704124813/http://scipy-lectures.org/packages/scikit-learn/auto_examples/plot_boston_prediction.html>`_,
 indexed in the `University of California-Irvine Machine Learning Repository
-<https://archive.ics.uci.edu/ml/machine-learning-databases/housing/>`_ and in
+<https://web.archive.org/web/20230413120841/http://archive.ics.uci.edu/ml/machine-learning-databases/housing/>`_ and in
 Carnegie Mellon University's `StatLib <http://lib.stat.cmu.edu/datasets/boston>`_,
 and for a time was included as one of scikit-learn's and tensorflow's standard toy datasets
 (see :mod:`tf.keras.datasets.boston_housing`).

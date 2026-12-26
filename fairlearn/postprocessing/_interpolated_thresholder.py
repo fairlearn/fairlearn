@@ -126,7 +126,7 @@ class InterpolatedThresholder(MetaEstimatorMixin, BaseEstimator):
             _get_soft_predictions(self.estimator_, X, self._predict_method)
         )
         # Keep the fitted midpoint from rounding back to a float16/32 score.
-        if base_predictions.dtype in (np.float16, np.float32):
+        if base_predictions.dtype.type in (np.float16, np.float32):
             base_predictions = base_predictions.astype(np.float64)
         (
             _,

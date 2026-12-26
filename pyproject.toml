@@ -8,7 +8,7 @@ description = "A Python package to assess and improve fairness of machine learni
 readme = "README.rst"
 license = "MIT"
 dynamic = ["version"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 authors = [
     { name = "Miroslav Dudik" },
     { name = "Richard Edgar" },
@@ -19,9 +19,9 @@ authors = [
     { name = "Allie Saizan" },
     { name = "Tamara Atanasoska" },
     { name = "Tahar Allouche" },
+    { name = "Parul Gupta" },
 ]
 classifiers = [
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -30,10 +30,10 @@ classifiers = [
 ]
 dependencies = [
     "narwhals>=1.14.0",
-    "numpy>=1.24.4",
-    "pandas>=2.0.3",
+    "numpy>=1.26.0",
+    "pandas>=2.1.1",
     "scikit-learn>=1.6.0",
-    "scipy>=1.9.3",
+    "scipy>=1.11.2",
 ]
 
 [project.urls]
@@ -83,6 +83,10 @@ tooling = [
     "build",
     "pre-commit",
 ]
+typing = [
+    "ty==0.0.107",
+    "pandas-stubs==2.3.3.260113",
+]
 
 [tool.setuptools.dynamic]
 version = { attr = "fairlearn.__version__" }
@@ -92,6 +96,7 @@ include = ["fairlearn*"]
 exclude = ["test*", "test_othermlpackages*"]
 
 [tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
 filterwarnings = [
     "error",
 
@@ -114,6 +119,16 @@ markers = [
     "narwhals: tests that involve dataframe logic backed by Narwhals (deselect with '-m \"not narwhals\"')",
     "mpl_image_compare: tests that require 'pytest-mpl' to be installed",
     "openml: tests that download datasets from OpenML (deselect with '-m \"not openml\"')",
+]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = [
+    "fairlearn/metrics/_annotated_metric_function.py",
+    "fairlearn/metrics/_bootstrap.py",
+    "fairlearn/metrics/_disaggregated_result.py",
 ]
 
 [tool.coverage.run]
@@ -161,8 +176,8 @@ exclude = [
 line-length = 99
 indent-width = 4
 
-# Assume Python 3.11
-target-version = "py311"
+# Assume Python 3.12
+target-version = "py312"
 
 # Copyright
 [tool.ruff.lint.flake8-copyright]

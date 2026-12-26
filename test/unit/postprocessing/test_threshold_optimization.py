@@ -1031,17 +1031,18 @@ def test_prefit_estimator_small_grid():
     assert set(preds).issubset({0, 1})
 
 
-@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("dtype", [np.dtype("f2").newbyteorder(), np.float32, np.float64])
 @pytest.mark.parametrize("flip", [False, True])
 def test_threshold_optimizer_separates_adjacent_scores(dtype, flip):
     # The two midpoints round in opposite directions in the score dtype.
-    a = dtype(0.5)
-    b = np.nextafter(a, dtype(1))
-    c = np.nextafter(b, dtype(1))
-    scores = np.array([a, b, b, c])
+    scalar = np.dtype(dtype).type
+    a = scalar(0.5)
+    b = np.nextafter(a, scalar(1))
+    c = np.nextafter(b, scalar(1))
+    scores = np.array([a, b, b, c], dtype=dtype)
     groups = [0, 0, 1, 1]
     y = [1, 0, 1, 0] if flip else [0, 1, 0, 1]
-    X = scores[:, None]
+    X = scores.astype(float)[:, None]
     optimizer = ThresholdOptimizer(
         estimator=ExamplePredictor(scores),
         constraints="demographic_parity",
@@ -1051,6 +1052,15 @@ def test_threshold_optimizer_separates_adjacent_scores(dtype, flip):
     optimizer.fit(X, y, sensitive_features=groups)
     probabilities = optimizer._pmf_predict(X, sensitive_features=groups)
     np.testing.assert_allclose(probabilities[:, 1], y)
+
+
+def test_threshold_optimizer_keeps_midpoint_when_score_sum_overflows():
+    optimizer = ThresholdOptimizer(estimator=PassThroughPredictor(), predict_method="predict")
+    groups = [0, 0]
+    optimizer.fit(pd.DataFrame([1e308, 1.5e308]), [0, 1], sensitive_features=groups)
+    # Unseen scores on opposite sides of the finite midpoint, 1.25e308.
+    predictions = optimizer.predict(pd.DataFrame([1.1e308, 1.4e308]), sensitive_features=groups)
+    np.testing.assert_array_equal(predictions, [0, 1])
 
 
 def test_threshold_optimizer_tie_thresholds():

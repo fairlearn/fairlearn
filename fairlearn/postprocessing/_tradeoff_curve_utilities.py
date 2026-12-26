@@ -1,6 +1,7 @@
 # Copyright (c) Microsoft Corporation and Fairlearn contributors.
 # Licensed under the MIT License.
 
+from math import isinf
 from typing import Literal
 
 import narwhals.stable.v1 as nw
@@ -344,7 +345,11 @@ def _calculate_tradeoff_points(
                 count[labels[i]] += 1
                 i += 1
             lower = scores[i]
-            threshold = flipped_threshold = (upper + lower) / 2
+            threshold = (upper + lower) / 2
+            if i < n and isinf(threshold):
+                # The sum overflowed even though the midpoint is finite.
+                threshold = upper / 2 + lower / 2
+            flipped_threshold = threshold
             # If the midpoint rounds to a score, strict comparisons need
             # opposite endpoints to reproduce the counts above.
             if i < n and not lower < threshold < upper:
