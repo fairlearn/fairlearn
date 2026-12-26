@@ -19,6 +19,9 @@ from fairlearn.adversarial._constants import _X_NOT_2D
 from test._sklearn_compat import parametrize_with_checks
 
 from .helper import (
+    BCE,
+    CCE,
+    MSE,
     Bin1d,
     Bin2d,
     Cont2d,
@@ -97,6 +100,94 @@ def test_regressor_partial_fit_validates_feature_count(fake_backend_env):
     mitigator.fit(Bin2d, Cont2d[:, 0], sensitive_features=Bin1d)
     with pytest.raises(ValueError, match="features"):
         mitigator.partial_fit(Bin2d[:, :1], Cont2d[:, 0], sensitive_features=Bin1d)
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize(
+    "y",
+    [
+        np.array([1, 2] * 4),
+        np.array([0, 1] * 4),
+        np.array([1, 2, 3, 1, 2, 3, 1, 2]),
+        np.array([1] * 8),
+    ],
+)
+def test_regressor_uses_mse_loss_for_non_continuous_y(fake_backend_env, y):
+    X = Bin2d[: len(y)]
+    A = Bin1d[: len(y)]
+    mitigator = get_instance(
+        cls=AdversarialFairnessRegressor,
+        fake_backend=fake_backend_env,
+        fake_training=True,
+        predictor_model=[10, "ReLU"],
+        adversary_model=[3, "ReLU"],
+    )
+    mitigator.fit(X, y, sensitive_features=A)
+
+    assert mitigator.predictor_loss_ == "continuous"
+    assert isinstance(mitigator.backendEngine_.predictor_loss, MSE)
+    layers = mitigator.backendEngine_.predictor_model.layers_
+    if hasattr(layers, "layers"):
+        layers = layers.layers
+    assert not callable(layers[-1])
+
+    raw_pred = np.array([[0.2], [1.7], [2.4]])
+    with patch.object(mitigator.backendEngine_, "evaluate", return_value=raw_pred):
+        np.testing.assert_array_equal(mitigator.predict(X[:3]), raw_pred.ravel())
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize(
+    "y",
+    [
+        np.array([1, 2] * 4),
+        np.array([1, 2, 3, 1, 2, 3, 1, 2]),
+        np.array([1] * 8),
+    ],
+)
+def test_regressor_partial_fit_uses_mse_loss_for_non_continuous_y(fake_backend_env, y):
+    X = Bin2d[: len(y)]
+    A = Bin1d[: len(y)]
+    mitigator = get_instance(
+        cls=AdversarialFairnessRegressor,
+        fake_backend=fake_backend_env,
+        fake_training=True,
+        predictor_model=[10, "ReLU"],
+        adversary_model=[3, "ReLU"],
+    )
+    mitigator.partial_fit(X, y, sensitive_features=A)
+
+    assert mitigator.predictor_loss_ == "continuous"
+    assert isinstance(mitigator.backendEngine_.predictor_loss, MSE)
+    raw_pred = np.array([[0.2], [1.7], [2.4]])
+    with patch.object(mitigator.backendEngine_, "evaluate", return_value=raw_pred):
+        np.testing.assert_array_equal(mitigator.predict(X[:3]), raw_pred.ravel())
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize(
+    "y, expected_target_type, expected_loss_cls",
+    [
+        (np.array([0, 1] * 4), "binary", BCE),
+        (np.array([0, 1, 2, 0, 1, 2, 0, 1]), "multiclass", CCE),
+    ],
+)
+def test_classifier_loss_selection_unaffected(
+    fake_backend_env, y, expected_target_type, expected_loss_cls
+):
+    X = Bin2d[: len(y)]
+    A = Bin1d[: len(y)]
+    mitigator = get_instance(
+        cls=AdversarialFairnessClassifier,
+        fake_backend=fake_backend_env,
+        fake_training=True,
+        predictor_model=[10, "ReLU"],
+        adversary_model=[3, "ReLU"],
+    )
+    mitigator.fit(X, y, sensitive_features=A)
+
+    assert mitigator.predictor_loss_ == expected_target_type
+    assert isinstance(mitigator.backendEngine_.predictor_loss, expected_loss_cls)
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)

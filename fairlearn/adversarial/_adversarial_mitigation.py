@@ -13,6 +13,7 @@ from sklearn.base import (
     RegressorMixin,
     TransformerMixin,
     is_classifier,
+    is_regressor,
 )
 from sklearn.exceptions import DataConversionWarning
 from sklearn.utils import check_scalar
@@ -343,7 +344,10 @@ class _AdversarialFairness(BaseEstimator):
             else:
                 self.callbacks_ = [self.callbacks]
 
-        self.predictor_loss_ = self.predictor_function_ = type_of_target(y)
+        if is_regressor(self):
+            self.predictor_loss_ = self.predictor_function_ = "continuous"
+        else:
+            self.predictor_loss_ = self.predictor_function_ = type_of_target(y)
         self.adversary_loss_ = type_of_target(A)
 
         for kw, kwname in (
