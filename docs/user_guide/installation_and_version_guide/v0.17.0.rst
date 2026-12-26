@@ -12,6 +12,11 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` now always uses
+  MSE loss and identity post-processing even when regression targets are not
+  classified as continuous by scikit-learn: :pr:`1911` by
+  :user:`Sheng-Wei Peng <shengwei-peng>`.
+
 Documentation
 -------------
 
