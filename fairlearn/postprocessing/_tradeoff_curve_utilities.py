@@ -1,6 +1,7 @@
 # Copyright (c) Microsoft Corporation and Fairlearn contributors.
 # Licensed under the MIT License.
 
+from math import isinf
 from typing import Literal
 
 import narwhals.stable.v1 as nw
@@ -337,13 +338,22 @@ def _calculate_tradeoff_points(
     while i < n:
         # special handling of the initial point
         if x_list == []:
-            threshold = np.inf
+            threshold = flipped_threshold = np.inf
         else:
-            threshold = scores[i]
-            while scores[i] == threshold:
+            upper = scores[i]
+            while scores[i] == upper:
                 count[labels[i]] += 1
                 i += 1
-            threshold = (threshold + scores[i]) / 2
+            lower = scores[i]
+            threshold = (upper + lower) / 2
+            if i < n and isinf(threshold):
+                # The sum overflowed even though the midpoint is finite.
+                threshold = upper / 2 + lower / 2
+            flipped_threshold = threshold
+            # If the midpoint rounds to a score, strict comparisons need
+            # opposite endpoints to reproduce the counts above.
+            if i < n and not lower < threshold < upper:
+                threshold, flipped_threshold = lower, upper
 
         actual_counts = _extend_confusion_matrix(
             false_positives=count[0],
@@ -351,7 +361,7 @@ def _calculate_tradeoff_points(
             true_negatives=(n_negative - count[0]),
             false_negatives=(n_positive - count[1]),
         )
-        operations = [(">", actual_counts)]
+        operations = [(">", threshold, actual_counts)]
 
         if flip:
             flipped_counts = _extend_confusion_matrix(
@@ -361,12 +371,12 @@ def _calculate_tradeoff_points(
                 false_negatives=count[1],
             )
 
-            operations.append(("<", flipped_counts))
+            operations.append(("<", flipped_threshold, flipped_counts))
 
-        for operation_string, counts in operations:
+        for operation_string, cutoff, counts in operations:
             x_list.append(x_metric_fn(counts))
             y_list.append(y_metric_fn(counts))
-            operation_list.append(ThresholdOperation(operation_string, threshold))
+            operation_list.append(ThresholdOperation(operation_string, cutoff))
 
     return nw.maybe_reset_index(
         nw.from_dict(
