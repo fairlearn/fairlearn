@@ -2,8 +2,8 @@ name: fairlearn-pytorch
 channels:
 - conda-forge
 dependencies:
-# Remove constraint when torch supports python 3.13
-- python<3.13
+# Remove the upper bound when this PyTorch environment supports Python 3.13.
+- python>=3.12,<3.13
 - pip>=19.1.1
 - pytest
 - pytest-cov

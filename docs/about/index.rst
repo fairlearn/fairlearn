@@ -69,7 +69,7 @@ work in progress please review our
 #. *Decrease adoption barriers for the current assessment and mitigation tools in Fairlearn*
 
    - **Improve existing use cases and create new ones** that
-     `make fairness issues concrete <https://fairlearn.github.io/contributor_guide/contributing_example_notebooks.html>`_.
+     `make fairness issues concrete <https://fairlearn.org/main/contributor_guide/contributing_example_notebooks.html>`_.
      These use cases may or may not use the Fairlearn package.
      To accelerate this process, we are experimenting with
      :ref:`weekly sessions <community_calls>` where people can discuss ideas,
@@ -79,13 +79,13 @@ work in progress please review our
      expand user guides, improve writing and examples, port the current Python
      documentation to the numpydoc format. 
      Convert existing example notebooks from `.ipynb` into `.py` files that
-     `render properly on the website <https://fairlearn.github.io/auto_examples/notebooks/index.html>`_,
+     `render properly on the website <https://fairlearn.org/main/auto_examples/index.html>`_,
      while still being downloadable as `.py` or `.ipynb` files.
 
    - **Improve the usability, relevance, and look of Fairlearn website**
      with the audience of practitioners in mind.
      Engage by participating in the discussions on
-     `community calls <community_calls>`_ or in the corresponding
+     :ref:`community calls <community_calls>` or in the corresponding
      `discussions <https://github.com/fairlearn/fairlearn/discussions>`_.
      You can also give us feedback by filing a new issue.
 

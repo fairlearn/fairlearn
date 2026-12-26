@@ -3,10 +3,11 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
 
-from fairlearn.reductions import BoundedGroupLoss, SquareLoss
+from fairlearn.reductions import AbsoluteLoss, BoundedGroupLoss, SquareLoss, ZeroOneLoss
 from test.unit.reductions.grid_search.utilities import _quick_data
 
 
@@ -207,3 +208,31 @@ class TestBoundedGroupLoss:
         pd.testing.assert_series_equal(bgl.signed_weights(lambda_vec), expected)
 
         pd.testing.assert_series_equal(bgl.signed_weights(), pd.Series([1.0] * 6))
+
+
+@pytest.mark.parametrize(
+    "loss, y_pred, expected",
+    [
+        (ZeroOneLoss(), [1, 0, 1, 0], [1, 1, 0, 0]),
+        (AbsoluteLoss(0, 20), [20, 0, 1, 0], [20, 1, 0, 0]),
+        (SquareLoss(0, 20), [20, 0, 1, 0], [400, 1, 0, 0]),
+    ],
+)
+def test_loss_eval_with_unsigned_labels_and_predictions(loss, y_pred, expected):
+    y_true = np.array([0, 1, 1, 0], dtype=np.uint8)
+    y_pred = np.array(y_pred, dtype=np.uint8)
+
+    np.testing.assert_array_equal(loss.eval(y_true, y_pred), expected)
+
+
+def test_gamma_zero_one_loss_with_unsigned_labels_and_predictions():
+    X = pd.DataFrame({"x": [0.0, 1.0, 2.0, 3.0]})
+    y = pd.Series([0, 1, 1, 0], dtype=np.uint8)
+    A = pd.Series(["a", "a", "b", "b"])
+
+    bgl = BoundedGroupLoss(ZeroOneLoss(), upper_bound=0.1)
+    bgl.load_data(X, y, sensitive_features=A)
+    gamma = bgl.gamma(lambda _: np.array([1, 0, 1, 0], dtype=np.uint8))
+
+    # Both samples of group a are misclassified, none of group b.
+    np.testing.assert_array_equal(gamma.to_numpy(), [1.0, 0.0])

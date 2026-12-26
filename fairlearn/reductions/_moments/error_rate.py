@@ -116,7 +116,9 @@ class ErrorRate(ClassificationMoment):
             # in the subtraction in the 'error =' line generating an
             # (n,n) array
             y_pred = np.squeeze(y_pred)
-        signed_errors = self.tags[_LABEL] - y_pred
+        # Use float64 so that a false positive is not wrapped around to a large
+        # positive value when both labels and predictions are unsigned.
+        signed_errors = self.tags[_LABEL].astype(np.float64) - y_pred
         total_fn_cost = np.sum(signed_errors[signed_errors > 0] * self.fn_cost)
         total_fp_cost = np.sum(-signed_errors[signed_errors < 0] * self.fp_cost)
         error_value = (total_fn_cost + total_fp_cost) / self.total_samples

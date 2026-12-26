@@ -61,8 +61,8 @@ from the repository root:
 This creates a project-local :code:`.venv`, installs Fairlearn in editable mode, and
 installs all development dependencies, including documentation dependencies. The
 checked-in :code:`.python-version` selects Python 3.13 by default; use
-:code:`--python 3.11` (or another supported version) on both :code:`uv sync` and
-:code:`uv run` to override it. Alternatively, set :code:`UV_PYTHON=3.11` for both commands.
+:code:`--python 3.12` (or another supported version) on both :code:`uv sync` and
+:code:`uv run` to override it. Alternatively, set :code:`UV_PYTHON=3.12` for both commands.
 Each checkout or worktree has its own environment. No manual activation is required:
 :code:`uv run` executes commands in that checkout's environment.
 
@@ -125,14 +125,14 @@ them; do not use project-mode :code:`uv run`, which can restore locked dependenc
 
 .. prompt:: bash
 
-   uv venv --python 3.11 .venv-compat
+   uv venv --python 3.12 .venv-compat
    uv pip install --python .venv-compat . --group tests -r requirements-min.txt
    uv run --no-project --python .venv-compat python -m pytest -m narwhals ./test/unit
 
 :code:`requirements-min.txt` pins all runtime requirements and selected development
-requirements. The minimum matrix uses Python 3.11, not newer Python versions whose
-wheels may require newer dependencies. Optional-backend compatibility bounds in that
-file are not claims about the oldest supported backend versions. Latest tests omit
+requirements. The minimum matrix uses Python 3.12 to install those pinned wheels.
+Optional-backend compatibility bounds in that file document compatibility with the
+pinned runtime. Latest tests omit
 :code:`-r requirements-min.txt`; minimal-installation tests install only Fairlearn,
 pytest, and pytest-cov, without the :code:`tests` group.
 

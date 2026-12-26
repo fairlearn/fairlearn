@@ -4,6 +4,8 @@ repos:
     hooks:
     -   id: check-yaml
         exclude: .github/conda/meta.yaml
+    -   id: check-toml
+    -   id: debug-statements
     -   id: end-of-file-fixer
     -   id: trailing-whitespace
     -   id: check-case-conflict

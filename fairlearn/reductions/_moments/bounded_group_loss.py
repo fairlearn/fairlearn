@@ -155,8 +155,8 @@ class SquareLoss:
     def eval(self, y_true, y_pred):
         """Evaluate the square loss for the given set of true and predicted values."""
         return (
-            np.clip(y_true, self.min_val, self.max_val)
-            - np.clip(y_pred, self.min_val, self.max_val)
+            np.clip(y_true, self.min_val, self.max_val).astype(np.float64)
+            - np.clip(y_pred, self.min_val, self.max_val).astype(np.float64)
         ) ** 2
 
 
@@ -177,8 +177,8 @@ class AbsoluteLoss:
     def eval(self, y_true, y_pred):
         """Evaluate the absolute loss for the given set of true and predicted values."""
         return np.abs(
-            np.clip(y_true, self.min_val, self.max_val)
-            - np.clip(y_pred, self.min_val, self.max_val)
+            np.clip(y_true, self.min_val, self.max_val).astype(np.float64)
+            - np.clip(y_pred, self.min_val, self.max_val).astype(np.float64)
         )
 
 
