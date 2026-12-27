@@ -12,6 +12,14 @@ New features
 Bug fixes
 ---------
 
+* Mitigation techniques based on :class:`fairlearn.reductions.BoundedGroupLoss`
+  (and :class:`fairlearn.reductions.MeanLoss`) now validate the target type of
+  :code:`y` using :func:`sklearn.utils.multiclass.type_of_target` and raise a
+  clear error for unsupported target types such as multi-class labels, instead
+  of silently treating them as regression targets. Binary classification
+  (including float 0.0/1.0 labels) and regression targets remain supported.
+  :pr:`1914` by :user:`Abolfazl Yousefi <yousefi-abolfazl>`.
+
 Documentation
 -------------
 

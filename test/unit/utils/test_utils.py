@@ -165,3 +165,81 @@ def test_mitigation_rejects_missing_sensitive_feature_values(fit):
 
     with pytest.raises(ValueError, match="sensitive_features contains missing values"):
         fit(X, y, sf)
+
+
+@pytest.mark.parametrize(
+    "y",
+    [
+        np.asarray([0, 1] * 4),  # binary
+        np.asarray([0.0, 1.0] * 4),  # binary with float labels
+        np.asarray([1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]),  # continuous (regression)
+    ],
+)
+def test_validate_and_reformat_input_supported_y_types_accepted(y):
+    # Regression test for Issue #95
+    X = pd.DataFrame({"alpha": np.arange(8)})
+    sf = np.asarray(["a", "b"] * 4)
+
+    _, y_update, _, _ = iv._validate_and_reformat_input(
+        X=X, y=y, sensitive_features=sf, supported_y_types=("binary", "continuous")
+    )
+    assert np.array_equal(y, y_update)
+
+
+@pytest.mark.parametrize(
+    ("y", "y_type"),
+    [
+        (np.asarray([0, 1, 2, 0, 1, 2, 0, 1]), "multiclass"),
+        (np.asarray([0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0]), "multiclass"),
+    ],
+)
+def test_validate_and_reformat_input_unsupported_y_types_rejected(y, y_type):
+    # Regression test for Issue #95
+    X = pd.DataFrame({"alpha": np.arange(8)})
+    sf = np.asarray(["a", "b"] * 4)
+
+    msg = iv._UNSUPPORTED_Y_TYPE_ERROR_MESSAGE.format(y_type, "binary, continuous")
+    with pytest.raises(ValueError, match=re.escape(msg)):
+        iv._validate_and_reformat_input(
+            X=X, y=y, sensitive_features=sf, supported_y_types=("binary", "continuous")
+        )
+
+
+def test_validate_and_reformat_input_multilabel_y_rejected():
+    # Regression test for Issue #95: multi-label targets are not supported
+    X = pd.DataFrame({"alpha": np.arange(4)})
+    y = np.asarray([[0, 1], [1, 0], [1, 1], [0, 0]])
+    sf = np.asarray(["a", "b", "a", "b"])
+
+    with pytest.raises(ValueError, match=r"`y` must be of shape \(n,\) or \(n,1\)"):
+        iv._validate_and_reformat_input(
+            X=X, y=y, sensitive_features=sf, supported_y_types=("binary", "continuous")
+        )
+
+
+def test_bounded_group_loss_rejects_multiclass_labels():
+    # Regression test for Issue #95: mitigation supports binary classification
+    # and regression, so multi-class labels must raise a clear error instead
+    # of being silently treated as regression targets
+    X = pd.DataFrame({"alpha": np.arange(8)})
+    y = np.asarray([0, 1, 2, 0, 1, 2, 0, 1])
+    sf = np.asarray(["a", "b"] * 4)
+
+    msg = iv._UNSUPPORTED_Y_TYPE_ERROR_MESSAGE.format("multiclass", "binary, continuous")
+    with pytest.raises(ValueError, match=re.escape(msg)):
+        BoundedGroupLoss(ZeroOneLoss(), upper_bound=0.1).load_data(X, y, sensitive_features=sf)
+
+
+@pytest.mark.parametrize(
+    "y",
+    [
+        np.asarray([0.0, 1.0] * 4),  # binary with float labels
+        np.asarray([1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5]),  # continuous (regression)
+    ],
+)
+def test_bounded_group_loss_accepts_binary_and_continuous_labels(y):
+    # Regression test for Issue #95
+    X = pd.DataFrame({"alpha": np.arange(8)})
+    sf = np.asarray(["a", "b"] * 4)
+
+    BoundedGroupLoss(ZeroOneLoss(), upper_bound=0.1).load_data(X, y, sensitive_features=sf)
