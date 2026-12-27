@@ -119,6 +119,24 @@ def test_1m_1sf_1cf_metric_dict(metric_fn):
     assert target.by_group[metric_fn.__name__][("g", "ba")] == exp_b_g
 
 
+def test_intersections_with_integer_and_string_labels():
+    frame = MetricFrame(
+        metrics=skm.accuracy_score,
+        y_true=[1, 1, 0, 1],
+        y_pred=[1, 0, 0, 1],
+        sensitive_features={"source": [1, "1", 1, "1"], "split": ["dev", "dev", "test", "dev"]},
+    )
+
+    expected = pd.Series(
+        [1.0, 1.0, 0.5, np.nan],
+        index=pd.MultiIndex.from_tuples(
+            [(1, "dev"), (1, "test"), ("1", "dev"), ("1", "test")], names=["source", "split"]
+        ),
+        name="accuracy_score",
+    )
+    pd.testing.assert_series_equal(frame.by_group, expected)
+
+
 def test_2m_2sf_2cf():
     funcs = {"recall": skm.recall_score, "prec": skm.precision_score}
     s_p = {"recall": {"sample_weight": s_w}}
