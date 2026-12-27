@@ -69,6 +69,13 @@ argument. Here is an example of a pie chart.
 There are many other customizations that can be done. More information can be found in
 :meth:`pandas.DataFrame.plot`.
 
+For groups with long names, use a horizontal bar chart to keep the labels
+readable. With the experimental
+:func:`plot_metric_frame <fairlearn.metrics._plotter.plot_metric_frame>`
+helper, set ``kind="barh"`` to show each confidence interval along the x-axis.
+See :ref:`sphx_glr_auto_examples_plot_plotting_metrics_with_error.py` for
+examples of how to compute the bounds.
+
 In order to save a plot, access the :class:`matplotlib.figure.Figure` as below and save it with your
 desired filename.
 
