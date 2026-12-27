@@ -48,7 +48,12 @@ class ConditionalLossMoment(LossMoment):
     def load_data(self, X, y, *, sensitive_features) -> None:
         """Load data into the moment object."""
         _, y_train, sf_train, _ = _validate_and_reformat_input(
-            X, y, enforce_binary_labels=False, sensitive_features=sensitive_features
+            X,
+            y,
+            enforce_binary_labels=False,
+            # Mitigation supports binary classification and regression targets
+            supported_y_types=("binary", "continuous"),
+            sensitive_features=sensitive_features,
         )
         if self.no_groups:
             sf_train = y_train.apply(lambda v: _ALL)

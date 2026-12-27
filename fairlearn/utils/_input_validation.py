@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import pandas as pd
+from sklearn.utils.multiclass import type_of_target
 from sklearn.utils.validation import check_array, check_consistent_length
 
 logger = logging.getLogger(__file__)
@@ -24,6 +25,9 @@ _INPUT_DATA_FORMAT_ERROR_MESSAGE = (
 )
 _EMPTY_INPUT_ERROR_MESSAGE = "At least one of sensitive_features, labels, or scores are empty."
 _LABELS_NOT_0_1_ERROR_MESSAGE = "Supplied y labels are not 0 or 1"
+_UNSUPPORTED_Y_TYPE_ERROR_MESSAGE = (
+    "Unsupported target type for y: '{}'. Supported target types are: {}."
+)
 _MORE_THAN_ONE_COLUMN_ERROR_MESSAGE = "{} is a {} with more than one column"
 _NOT_ALLOWED_TYPE_ERROR_MESSAGE = "{} is not an ndarray, Series or DataFrame"
 _NDARRAY_NOT_TWO_DIMENSIONAL_ERROR_MESSAGE = "{} is an ndarray which is not 2D"
@@ -46,6 +50,7 @@ def _validate_and_reformat_input(
     expect_y=True,
     expect_sensitive_features=True,
     enforce_binary_labels=False,
+    supported_y_types=None,
     **kwargs,
 ):
     """Validate input data and return the data in an appropriate format.
@@ -68,6 +73,12 @@ def _validate_and_reformat_input(
     enforce_binary_labels : bool
         If True, raise an exception if `y` contains values other than 0 and 1.
         Default is False.
+    supported_y_types : tuple of str or None
+        If provided, raise an exception if the target type of `y`, as determined
+        by :func:`sklearn.utils.multiclass.type_of_target`, is not one of the
+        supported types, e.g. ``("binary", "continuous")`` for mitigation
+        techniques that support binary classification and regression.
+        Default is None, meaning no target type validation is performed.
 
     Returns
     -------
@@ -90,6 +101,12 @@ def _validate_and_reformat_input(
         if enforce_binary_labels and not set(np.unique(y)).issubset({0, 1}):
             raise ValueError(_LABELS_NOT_0_1_ERROR_MESSAGE)
         y = check_array(y.reshape(-1), ensure_2d=False, dtype="numeric", ensure_all_finite=False)
+        if supported_y_types is not None:
+            y_type = type_of_target(y)
+            if y_type not in supported_y_types:
+                raise ValueError(
+                    _UNSUPPORTED_Y_TYPE_ERROR_MESSAGE.format(y_type, ", ".join(supported_y_types))
+                )
 
     result_X = check_array(X, dtype=None, ensure_all_finite=False, allow_nd=True)
     if isinstance(X, pd.DataFrame):
