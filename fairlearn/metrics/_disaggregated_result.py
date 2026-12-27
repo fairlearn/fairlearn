@@ -389,11 +389,9 @@ class DisaggregatedResult:
             include_groups=False,
         )
 
-        if len(grouping_names) > 1:
-            all_indices = pd.MultiIndex.from_product(
-                [pd.Index(np.unique(data[col])) for col in grouping_names], names=grouping_names
-            )
-
+        if isinstance(temp.index, pd.MultiIndex):
+            # Reuse the grouped levels because np.unique cannot sort labels like 1 and "1".
+            all_indices = pd.MultiIndex.from_product(temp.index.levels, names=grouping_names)
             return temp.reindex(index=all_indices)
 
         return temp

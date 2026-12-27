@@ -12,6 +12,12 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.metrics.MetricFrame` now computes group intersections when a
+  feature contains both integer and string labels. Labels such as :code:`1` and
+  :code:`"1"` remain separate groups. Bootstrap confidence intervals keep
+  the same group order as the point estimates.
+  :pr:`1913` by :user:`xieliii`.
+
 Documentation
 -------------
 
