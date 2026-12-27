@@ -137,6 +137,22 @@ def test_intersections_with_integer_and_string_labels():
     pd.testing.assert_series_equal(frame.by_group, expected)
 
 
+def test_bootstrap_intersections_keep_group_order_with_mixed_labels():
+    # The first resample omits the integer group. The second includes all four rows.
+    frame = MetricFrame(
+        metrics=skm.accuracy_score,
+        y_true=[1, 0, 0, 1],
+        y_pred=[1, 1, 1, 1],
+        sensitive_features={"source": [1, "1", 1, "1"], "split": ["dev", "dev", "test", "test"]},
+        n_boot=3,
+        ci_quantiles=[0.5],
+        random_state=30,
+    )
+
+    # Each intersection contains a single row, so its accuracy cannot vary.
+    pd.testing.assert_series_equal(frame.by_group_ci[0], frame.by_group)
+
+
 def test_2m_2sf_2cf():
     funcs = {"recall": skm.recall_score, "prec": skm.precision_score}
     s_p = {"recall": {"sample_weight": s_w}}

@@ -156,7 +156,14 @@ def _align_sample_indices(samples: list[pd.DataFrame]) -> list[pd.DataFrame]:
         A list of pandas DataFrames with aligned indices.
     """
     all_indices = [sample.index for sample in samples]
-    outer_common_index = reduce(lambda x, y: x.union(y), all_indices)
+    # Comparing tuples directly can mix integers and strings. Sort the union
+    # by level codes when a later resample adds groups missing from the first.
+    sort = False if isinstance(all_indices[0], pd.MultiIndex) else None
+    outer_common_index = reduce(lambda x, y: x.union(y, sort=sort), all_indices)
+    if isinstance(outer_common_index, pd.MultiIndex) and len(outer_common_index) > len(
+        all_indices[0]
+    ):
+        outer_common_index, _ = outer_common_index.sortlevel()
     samples = [sample.reindex(outer_common_index) for sample in samples]
     return samples
 
