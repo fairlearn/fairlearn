@@ -89,15 +89,17 @@ def _plot_df(df, metrics, kind, subplots, legend_label, df_all_errors=None, **kw
     :class:`matplotlib.axes.Axes` or :class:`numpy.ndarray` of them
     """
     if df_all_errors is not None:
-        yerr = np.array(
+        errors = np.array(
             [np.array([[*row] for row in df_all_errors[metric]]).T for metric in metrics]
         )
         if kind == "point":
             axs = df[metrics].plot(
-                linestyle="", marker="o", yerr=yerr, subplots=subplots, **kwargs
+                linestyle="", marker="o", yerr=errors, subplots=subplots, **kwargs
             )
+        elif kind == "barh":
+            axs = df[metrics].plot(kind=kind, xerr=errors, subplots=subplots, **kwargs)
         else:
-            axs = df[metrics].plot(kind=kind, yerr=yerr, subplots=subplots, **kwargs)
+            axs = df[metrics].plot(kind=kind, yerr=errors, subplots=subplots, **kwargs)
 
         if isinstance(axs, np.ndarray):
             for ax in axs.flatten():
@@ -210,6 +212,7 @@ def plot_metric_frame(
         If ``None`` and the *metric_frame* was created with bootstrap
         confidence intervals (``n_boot`` and ``ci_quantiles``), they are
         auto-detected from :attr:`fairlearn.metrics.MetricFrame.by_group_ci`.
+        For horizontal bars (``kind="barh"``), intervals extend along the x-axis.
 
         Note:
             The return of the error function should be an array of the lower

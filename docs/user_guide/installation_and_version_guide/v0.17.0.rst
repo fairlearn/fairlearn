@@ -12,6 +12,10 @@ New features
 Bug fixes
 ---------
 
+* :func:`plot_metric_frame <fairlearn.metrics._plotter.plot_metric_frame>`
+  now draws confidence intervals along the x-axis for horizontal bar charts
+  (``kind="barh"``).
+
 Documentation
 -------------
 

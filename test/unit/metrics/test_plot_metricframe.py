@@ -163,6 +163,26 @@ def test_single_bound(sample_metric_frame):
     assert str(exc.value) == _CONF_INTERVALS_MUST_BE_ARRAY
 
 
+@pytest.mark.parametrize(("kind", "value_axis"), [("bar", 1), ("barh", 0)])
+def test_bar_confidence_intervals_follow_metric_axis(sample_metric_frame, kind, value_axis):
+    """Check the endpoints of each error bar against the group's Wilson interval."""
+    ax = plot_metric_frame(
+        sample_metric_frame,
+        metrics="Accuracy",
+        conf_intervals="Accuracy Bounds",
+        kind=kind,
+        subplots=False,
+    )
+    try:
+        bars = next(c for c in ax.containers if isinstance(c, matplotlib.container.BarContainer))
+        segments = bars.errorbar.lines[2][0].get_segments()
+        bounds = sample_metric_frame.by_group["Accuracy Bounds"]
+        for segment, interval in zip(segments, bounds, strict=True):
+            np.testing.assert_allclose(segment[:, value_axis], interval)
+    finally:
+        plt.close(ax.figure)
+
+
 def test_single_ax_input(sample_metric_frame):
     """Tests plotting function works with single axis input."""
     ax = plt.subplot()
