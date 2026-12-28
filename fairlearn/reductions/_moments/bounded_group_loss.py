@@ -73,7 +73,10 @@ class ConditionalLossMoment(LossMoment):
 
     def gamma(self, predictor: Callable) -> pd.Series:
         """Calculate the degree to which constraints are currently violated by the predictor."""
-        self.tags[_PREDICTION] = predictor(self.X)
+        predictions = np.asarray(predictor(self.X))
+        if predictions.ndim > 1:
+            predictions = np.squeeze(predictions, axis=-1)
+        self.tags[_PREDICTION] = predictions
         self.tags[_LOSS] = self.reduction_loss.eval(self.tags[_LABEL], self.tags[_PREDICTION])
         expect_attr = self.tags.groupby(_GROUP_ID).mean()
         self._gamma_descr = str(expect_attr[[_LOSS]])
