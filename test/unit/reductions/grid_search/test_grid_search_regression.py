@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
 
 from fairlearn.reductions import BoundedGroupLoss, GridSearch, SquareLoss, ZeroOneLoss
 from test.unit.reductions.exponentiated_gradient.simple_learners import LeastSquaresRegressor
@@ -198,3 +199,33 @@ def test_bgl_lagrange_specifications(A_two_dim):
         coef1 = grid_search1.predictors_[i].coef_
         coef2 = grid_search2.predictors_[i].coef_
         assert np.array_equal(coef1, coef2)
+
+
+def test_bgl_grid_search_series_predictions_non_default_index():
+    """GridSearch with BoundedGroupLoss matches NumPy when predict returns an indexed Series."""
+
+    class SeriesRegression(LinearRegression):
+        def predict(self, X):
+            return pd.Series(super().predict(X), index=X.index)
+
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame({"x": rng.random(200), "group": rng.integers(0, 2, 200)})
+    y = (0.6 * X["x"] + 0.3 * X["group"] + rng.normal(0, 0.05, 200)).clip(0, 1)
+    X_train, _, y_train, _ = train_test_split(X, y, random_state=0)
+
+    gs_array = GridSearch(
+        LinearRegression(),
+        BoundedGroupLoss(SquareLoss(0, 1), upper_bound=0.01),
+        grid_size=5,
+    )
+    gs_series = GridSearch(
+        SeriesRegression(),
+        BoundedGroupLoss(SquareLoss(0, 1), upper_bound=0.01),
+        grid_size=5,
+    )
+
+    gs_array.fit(X_train, y_train, sensitive_features=X_train["group"])
+    gs_series.fit(X_train, y_train, sensitive_features=X_train["group"])
+
+    assert gs_series.best_idx_ == gs_array.best_idx_
+    pd.testing.assert_frame_equal(gs_series.gammas_, gs_array.gammas_)

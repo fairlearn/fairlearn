@@ -7,7 +7,7 @@ import pytest
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
 
-from fairlearn.reductions import AbsoluteLoss, BoundedGroupLoss, SquareLoss, ZeroOneLoss
+from fairlearn.reductions import AbsoluteLoss, BoundedGroupLoss, MeanLoss, SquareLoss, ZeroOneLoss
 from test.unit.reductions.grid_search.utilities import _quick_data
 
 
@@ -236,3 +236,38 @@ def test_gamma_zero_one_loss_with_unsigned_labels_and_predictions():
 
     # Both samples of group a are misclassified, none of group b.
     np.testing.assert_array_equal(gamma.to_numpy(), [1.0, 0.0])
+
+
+@pytest.mark.parametrize(
+    "moment_factory",
+    [
+        lambda: BoundedGroupLoss(SquareLoss(0, 1), upper_bound=0.1),
+        lambda: MeanLoss(SquareLoss(0, 1)),
+    ],
+)
+def test_gamma_uses_prediction_values_not_pandas_index(moment_factory):
+    """Indexed Series predictions align positionally rather than by DataFrame index labels."""
+    X = pd.DataFrame({"x": [0.0, 1.0, 0.5, 0.5]}, index=[10, 20, 30, 40])
+    y = pd.Series([0.0, 1.0, 0.5, 0.5], index=X.index)
+    A = pd.Series(["a", "a", "b", "b"], index=X.index)
+
+    moment = moment_factory()
+    moment.load_data(X, y, sensitive_features=A)
+
+    gamma_array = moment.gamma(lambda data: data["x"].to_numpy())
+    gamma_series = moment.gamma(lambda data: pd.Series(data["x"].to_numpy(), index=data.index))
+
+    pd.testing.assert_series_equal(gamma_series, gamma_array)
+    assert np.allclose(gamma_series.to_numpy(), 0.0)
+
+
+def test_gamma_squeezes_single_column_2d_predictions():
+    X = pd.DataFrame({"x": [0.0, 1.0]}, index=[10, 20])
+    y = pd.Series([0.0, 1.0], index=X.index)
+    A = pd.Series(["a", "b"], index=X.index)
+
+    bgl = BoundedGroupLoss(SquareLoss(0, 1), upper_bound=0.1)
+    bgl.load_data(X, y, sensitive_features=A)
+    gamma = bgl.gamma(lambda data: data["x"].to_numpy().reshape(-1, 1))
+
+    np.testing.assert_allclose(gamma.to_numpy(), [0.0, 0.0])
