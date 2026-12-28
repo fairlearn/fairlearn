@@ -12,6 +12,13 @@ New features
 Bug fixes
 ---------
 
+* :class:`~fairlearn.reductions.BoundedGroupLoss` and
+  :class:`~fairlearn.reductions.MeanLoss` align estimator predictions by row
+  position rather than pandas label when :meth:`gamma` receives an indexed
+  :class:`pandas.Series`, preventing misaligned group losses and
+  :class:`~fairlearn.reductions.GridSearch` selection: :pr:`1917` by
+  :user:`Ansh Rohilla <ansh-rohilla>`.
+
 Documentation
 -------------
 
