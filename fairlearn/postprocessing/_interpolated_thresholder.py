@@ -182,9 +182,8 @@ class InterpolatedThresholder(MetaEstimatorMixin, BaseEstimator):
 
         Returns
         -------
-        Scalar or vector as numpy.ndarray
-            The prediction. If `X` represents the data for a single example
-            the result will be a scalar. Otherwise the result will be a vector
+        numpy.ndarray
+            The predictions, a vector with one entry per row of `X`.
         """
         check_is_fitted(self)
         random_state = check_random_state(random_state)

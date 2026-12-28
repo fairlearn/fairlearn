@@ -386,9 +386,7 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         Returns
         -------
         numpy.ndarray
-            The prediction in the form of a scalar or vector.
-            If `X` represents the data for a single example the result will be
-            a scalar. Otherwise the result will be a vector.
+            The predictions, a vector with one entry per row of `X`.
         """
         check_is_fitted(self)
         return self.interpolated_thresholder_.predict(
