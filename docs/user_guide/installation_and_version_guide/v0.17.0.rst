@@ -12,6 +12,10 @@ New features
 Bug fixes
 ---------
 
+* :code:`fairlearn.show_versions()` reports the installed versions of
+  scikit-learn and PyTorch. Previously, both were always shown as
+  :code:`None`: :pr:`1899` by :user:`mfiler <mfiler>`.
+
 Documentation
 -------------
 

@@ -40,21 +40,21 @@ def _get_deps_info():
     deps_info: dict
         version information on relevant Python libraries
     """
-    deps = sorted(
-        [
-            "pip",
-            "setuptools",
-            "numpy",
-            "scipy",
-            "Cython",
-            "pandas",
-            "matplotlib",
-            "sklearn",
-            "lightgbm",
-            "pytorch",
-            "tensorflow",
-        ]
-    )
+    # Maps the printed name to the distribution name that importlib.metadata
+    # looks up, which can differ from the import name (e.g. sklearn).
+    deps = {
+        "pip": "pip",
+        "setuptools": "setuptools",
+        "numpy": "numpy",
+        "scipy": "scipy",
+        "Cython": "Cython",
+        "pandas": "pandas",
+        "matplotlib": "matplotlib",
+        "sklearn": "scikit-learn",
+        "lightgbm": "lightgbm",
+        "pytorch": "torch",
+        "tensorflow": "tensorflow",
+    }
 
     from fairlearn import __version__
 
@@ -62,11 +62,11 @@ def _get_deps_info():
 
     from importlib.metadata import PackageNotFoundError, version
 
-    for modname in deps:
+    for name, distribution in sorted(deps.items()):
         try:
-            deps_info[modname] = version(modname)
+            deps_info[name] = version(distribution)
         except PackageNotFoundError:
-            deps_info[modname] = None
+            deps_info[name] = None
     return deps_info
 
 
