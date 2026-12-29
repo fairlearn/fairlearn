@@ -109,6 +109,17 @@ class PredictorModel(torch.nn.Module):
 predictor_model = PredictorModel()
 
 # %%
+# The adversary takes the predictor's single output and predicts the binary
+# sensitive feature, so it also ends in a sigmoid.
+
+adversary_model = torch.nn.Sequential(
+    torch.nn.Linear(1, 3),
+    torch.nn.LeakyReLU(),
+    torch.nn.Linear(3, 1),
+    torch.nn.Sigmoid(),
+)
+
+# %%
 # We also take a look at some validation
 # metrics. Most importantly, we chose the demographic parity difference
 # to check to what
@@ -188,7 +199,7 @@ from fairlearn.adversarial import AdversarialFairnessClassifier
 
 mitigator = AdversarialFairnessClassifier(
     predictor_model=predictor_model,
-    adversary_model=[3, "leaky_relu"],
+    adversary_model=adversary_model,
     predictor_optimizer=optimizer_constructor,
     adversary_optimizer=optimizer_constructor,
     epochs=10,

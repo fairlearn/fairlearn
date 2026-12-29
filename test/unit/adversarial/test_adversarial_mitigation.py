@@ -23,7 +23,6 @@ from .helper import (
     Bin2d,
     Cont2d,
     KeywordToClass,
-    cols,
     generate_data_combinations,
     get_backend_patches,
     get_instance,
@@ -100,63 +99,6 @@ def test_regressor_partial_fit_validates_feature_count(fake_backend_env):
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
-def test_model_init(fake_backend_env):
-    """Test model init from list."""
-
-    X, Y, Z = Bin2d, Bin1d, Bin1d
-    mitigator = get_instance(
-        fake_backend=fake_backend_env,
-        fake_mixin=False,
-        fake_training=True,
-        predictor_model=[
-            10,
-            "Sigmoid",
-            "Softmax",
-            "ReLU",
-            "Leaky_ReLU",
-            "Tanh",
-            "GELU",
-            "ELU",
-            "SELU",
-        ],
-    )
-    mitigator.fit(X, Y, sensitive_features=Z)
-    layers = mitigator.backendEngine_.predictor_model.layers_
-    if hasattr(layers, "layers"):
-        layers = layers.layers
-    assert not hasattr(layers[0], "a") or layers[0].a == cols
-    assert layers[0].b == 10
-    assert layers[1].__name__.lower() == "sigmoid"
-    assert layers[2].__name__.lower() == "softmax"
-    assert layers[3].__name__.lower() == "relu"
-    assert layers[4].__name__.replace("_", "").lower() == "leakyrelu"
-    assert layers[5].__name__.lower() == "tanh"
-    assert layers[6].__name__.lower() == "gelu"
-    assert layers[7].__name__.lower() == "elu"
-    assert layers[8].__name__.lower() == "selu"
-    for activation in layers[1:9]:
-        assert callable(activation)
-    assert not hasattr(layers[0], "a") or layers[9].a == 10
-    assert layers[9].b == 1
-    assert layers[10].__name__.lower() == "sigmoid"
-    assert len(layers) == 11
-
-
-@pytest.mark.parametrize("fake_backend_env", ["torch"], indirect=True)
-def test_model_init_unknown_pytorch_activation(fake_backend_env):
-    """Test unknown activation string raises ValueError for PyTorch backend."""
-    X, Y, Z = Bin2d, Bin1d, Bin1d
-    mitigator = get_instance(
-        fake_backend=fake_backend_env,
-        fake_mixin=False,
-        fake_training=True,
-        predictor_model=[10, "NotAnActivation"],
-    )
-    with pytest.raises(ValueError, match="NotAnActivation"):
-        mitigator.fit(X, Y, sensitive_features=Z)
-
-
-@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
 def test_model_params(fake_backend_env):
     """Test training params."""
     X, Y, Z = Bin2d, Bin1d, Bin1d
@@ -164,8 +106,6 @@ def test_model_params(fake_backend_env):
         fake_backend=fake_backend_env,
         fake_mixin=False,
         fake_training=True,
-        predictor_model=[10, "ReLU"],
-        adversary_model=[3, "ReLU"],
         warm_start=True,
         shuffle=True,
         learning_rate=0.1,
@@ -187,8 +127,6 @@ def test_model_early_stop(fake_backend_env):
         fake_backend=fake_backend_env,
         fake_mixin=False,
         fake_training=True,
-        predictor_model=[10, "ReLU"],
-        adversary_model=[3, "ReLU"],
         warm_start=True,
         shuffle=True,
         learning_rate=0.1,
@@ -211,12 +149,11 @@ def test_model_equalized_odds_model_setup(fake_backend_env):
         fake_backend=fake_backend_env,
         fake_mixin=False,
         fake_training=True,
-        predictor_model=[10, "ReLU"],
-        adversary_model=[3, "ReLU"],
         constraints="equalized_odds",
     )
     mitigator.fit(X, Y, sensitive_features=Z)
-    assert mitigator.backendEngine_.adversary_model.layers_.layers[0].a == 2
+    assert mitigator.pass_y_ is True
+    assert mitigator.backendEngine_.adversary_model is mitigator.adversary_model
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch"], indirect=True)
@@ -228,8 +165,6 @@ def test_model_kw_error_constraint(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             constraints="hihi",
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -244,8 +179,6 @@ def test_model_kw_error_ints(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             batch_size=-0.5,
             max_iter=-0.1,
         )
@@ -261,8 +194,6 @@ def test_model_kw_error_bools(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             shuffle="true",
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -277,8 +208,6 @@ def test_model_kw_error_callback(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             callbacks="hi",
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -293,8 +222,6 @@ def test_model_kw_error_callbacks(fake_backend_env):
             fake_backend=fake_backend_env,
             fake_mixin=False,
             fake_training=True,
-            predictor_model=[10, "ReLU"],
-            adversary_model=[3, "ReLU"],
             callbacks=[lambda x: x, "bye"],
         )
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -443,7 +370,6 @@ def test_backend_engine_rejects_non_2d_X(fake_backend_env):
     mitigator = get_instance(
         fake_backend=fake_backend_env,
         fake_training=True,
-        predictor_model=[10, "Sigmoid"],
     )
     with pytest.raises(ValueError, match="two-dimensional"):
         mitigator.fit(X, Y, sensitive_features=Z)
@@ -565,7 +491,7 @@ def test_torch_backend_wrong_predictor_class(fake_backend_env):
         ValueError,
         match=re.escape(
             "Key-word argument 'predictor_model and adversary_model'"
-            " should be set to a list or torch.nn.Module."
+            " should be set to a torch.nn.Module."
         ),
     ):
         mitigator._validate_backend()
@@ -580,10 +506,45 @@ def test_tensorflow_backend_wrong_predictor_class(fake_backend_env):
         ValueError,
         match=re.escape(
             "Key-word argument 'predictor_model and adversary_model'"
-            " should be set to a list or keras.Model."
+            " should be set to a keras.Model."
         ),
     ):
         mitigator._validate_backend()
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize("param", ["predictor_model", "adversary_model"])
+@pytest.mark.parametrize("auto", [True, False])
+def test_list_model_rejected_by_validation(fake_backend_env, param, auto):
+    """Passing a list as a model raises a ValueError asking for a model instance."""
+    model_type = {"torch": "torch.nn.Module", "tensorflow": "keras.Model"}[fake_backend_env]
+    expected = "torch.nn.Module or keras.Model" if auto else model_type
+    mitigator = get_instance(
+        fake_backend=fake_backend_env,
+        backend="auto" if auto else fake_backend_env,
+        **{param: [10, "relu"]},
+    )
+    with pytest.raises(
+        ValueError,
+        match=re.escape(
+            "Key-word argument 'predictor_model and adversary_model'"
+            f" should be set to a {expected}."
+        ),
+    ):
+        mitigator._validate_backend()
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize("param", ["predictor_model", "adversary_model"])
+def test_list_model_rejected_by_engine(fake_backend_env, param):
+    """A BackendEngine passed as backend skips validation, so it must reject lists too."""
+    mitigator = get_instance(
+        fake_backend=fake_backend_env,
+        fake_training=True,
+        **{param: [10, "relu"]},
+    )
+    with pytest.raises(ValueError, match=f"'{param}' should be set to an instance of"):
+        mitigator.fit(Bin2d, Bin1d, sensitive_features=Bin1d)
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch"], indirect=True)
@@ -605,20 +566,17 @@ def test_backend_engine_is_abstract():
     methods that have no generic implementation."""
     from fairlearn.adversarial._backend_engine import BackendEngine
 
-    abstract = {"evaluate", "train_step", "get_optimizer", "get_model"}
+    abstract = {"evaluate", "train_step", "get_optimizer"}
     assert BackendEngine.__abstractmethods__ == abstract
     with pytest.raises(TypeError, match="abstract"):
         BackendEngine(None, None, None, None)
 
-    class MissingModel(BackendEngine):
+    class MissingOptimizer(BackendEngine):
         def evaluate(self, X):
             pass
 
         def train_step(self, X, Y, A):
             pass
 
-        def get_optimizer(self, optim_param, model):
-            pass
-
-    with pytest.raises(TypeError, match="get_model"):
-        MissingModel(None, None, None, None)
+    with pytest.raises(TypeError, match="get_optimizer"):
+        MissingOptimizer(None, None, None, None)
