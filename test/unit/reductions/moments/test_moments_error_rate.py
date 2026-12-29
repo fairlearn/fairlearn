@@ -48,3 +48,14 @@ def test_signed_weights_with_unsigned_labels(error_rate_parity):
 
     weights = error_rate_parity.signed_weights(lambda_vec)
     np.testing.assert_array_equal(weights, [-1, 1, 1, -1])
+
+
+def test_error_rate_gamma_with_unsigned_labels_and_predictions():
+    moment = ErrorRate(costs={"fp": 2.0, "fn": 1.0})
+    y = np.array([0, 0, 1, 1], dtype=np.uint8)
+    moment.load_data(np.zeros((4, 1)), y, sensitive_features=["a", "a", "b", "b"])
+
+    gamma = moment.gamma(lambda _: np.array([1, 0, 1, 0], dtype=np.uint8))
+
+    # One false positive (cost 2) and one false negative (cost 1) over 4 samples.
+    assert gamma["all"] == 0.75

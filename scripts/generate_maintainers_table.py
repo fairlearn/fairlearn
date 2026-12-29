@@ -21,6 +21,7 @@ MAINTAINERS = {
     "alliesaizan": "Allie Saizan",
     "tamaraatanasoska": "Tamara Atanasoska",
     "taharallouche": "Tahar Allouche",
+    "parulgupta1004": "Parul Gupta",
 }
 
 

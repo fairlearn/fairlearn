@@ -1,9 +1,9 @@
 #requirements
 narwhals==1.14.0
-numpy==1.24.4
-pandas==2.0.3
+numpy==1.26.0
+pandas==2.1.1
 scikit-learn==1.6.0
-scipy==1.9.3
+scipy==1.11.2
 
 # Optional backend compatibility with the pinned runtime, not claimed minimum versions.
 # PyArrow 26 requires NumPy 2 at import time.
