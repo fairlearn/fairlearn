@@ -98,7 +98,7 @@ class _AdversarialFairness(BaseEstimator):
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-        .. versionchanged:: 0.16.0
+        .. versionchanged:: 0.17.0
             Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
             :code:`keras.Model` instead.
 
@@ -107,7 +107,7 @@ class _AdversarialFairness(BaseEstimator):
         Must be the same type as the
         :code:`predictor_model`.
 
-        .. versionchanged:: 0.16.0
+        .. versionchanged:: 0.17.0
             Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
             :code:`keras.Model` instead.
 
@@ -872,7 +872,7 @@ class AdversarialFairnessClassifier(ClassifierMixin, _AdversarialFairness):
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-        .. versionchanged:: 0.16.0
+        .. versionchanged:: 0.17.0
             Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
             :code:`keras.Model` instead.
 
@@ -881,7 +881,7 @@ class AdversarialFairnessClassifier(ClassifierMixin, _AdversarialFairness):
         Must be the same type as the
         :code:`predictor_model`.
 
-        .. versionchanged:: 0.16.0
+        .. versionchanged:: 0.17.0
             Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
             :code:`keras.Model` instead.
 
@@ -1069,7 +1069,7 @@ class AdversarialFairnessRegressor(RegressorMixin, _AdversarialFairness):
         If :code:`backend` is specified, you cannot pass a model
         that uses a different backend.
 
-        .. versionchanged:: 0.16.0
+        .. versionchanged:: 0.17.0
             Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
             :code:`keras.Model` instead.
 
@@ -1078,7 +1078,7 @@ class AdversarialFairnessRegressor(RegressorMixin, _AdversarialFairness):
         Must be the same type as the
         :code:`predictor_model`.
 
-        .. versionchanged:: 0.16.0
+        .. versionchanged:: 0.17.0
             Lists are no longer accepted. Pass a :code:`torch.nn.Module` or
             :code:`keras.Model` instead.
 
