@@ -109,9 +109,11 @@ else
 fi
 if [ "$CIRCLE_BRANCH" = "main" ]
 then
-    git add -f js/
-    # May not have changes to js directory, so use --allow-empty
-    git commit --allow-empty -m "$MSG" js/
+    # Commit every landing page file copied above, not only js/, so that
+    # changes to the landing page go live without waiting for a release.
+    git add -f index.html css/ fonts/ images/ js/
+    # The landing page may not have changed, so use --allow-empty
+    git commit --allow-empty -m "$MSG" index.html css fonts images js
 fi
 git push
 echo $MSG
