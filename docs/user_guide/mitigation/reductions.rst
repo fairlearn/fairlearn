@@ -703,9 +703,12 @@ outputs according to ``weights_``.
 
 To instantiate an :class:`ExponentiatedGradient` model, we need to pass in a base estimator
 and fairness constraints. The fairness constraints are typically specified by providing
-an upper bound on the difference (or the ratio) between the largest and the smallest
-value of some statistic (like a false positive rate) across all groups. This bound is
-often referred to as epsilon.
+an upper bound on the difference (or the ratio) between a statistic (like a false positive
+rate) for each group and its overall value, as described for :code:`difference_bound` above.
+This bound is passed to the constraint as :code:`difference_bound` (or :code:`ratio_bound` for
+the ratio-based relaxation) and should not be confused with the :code:`eps` argument of
+:class:`ExponentiatedGradient`; since version 0.5.0, :code:`eps` only sets the L1 norm bound
+used in the optimization and not the per-group fairness bound.
 
 Here is an example of how to instantiate an :class:`ExponentiatedGradient` model:
 
@@ -767,6 +770,14 @@ Here is an example of how to instantiate an :class:`ExponentiatedGradient` model
     ...     show_plot=True,
     ...     point_labels =True)
     <Axes: xlabel='accuracy score', ylabel='equal opportunity difference'>
+
+In this example the base estimator is a :class:`~sklearn.pipeline.Pipeline`, so the sample
+weights that :class:`ExponentiatedGradient` produces while fitting have to be routed to the
+pipeline step that uses them. That is what :code:`sample_weight_name="classifier__sample_weight"`
+does: :code:`classifier` is the name of the step, and the :code:`<step>__sample_weight` form
+tells the reduction where to forward the weights. Fitting fails without it, because the
+pipeline never receives a :code:`sample_weight` argument. When the base estimator is a plain
+classifier, the default :code:`sample_weight_name="sample_weight"` is enough.
 
 The performance-fairness trade-off learned by the ExponentiatedGradient model is
 sensitive to the chosen epsilon value, so epsilon can be treated as a hyperparameter
