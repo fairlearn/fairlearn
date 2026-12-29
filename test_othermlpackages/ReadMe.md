@@ -33,10 +33,10 @@ Note that the tests are very much smoke tests.
 They ensure that the algorithms run without trouble, but they do not check the
 results in any sort of detail.
 
-To get a new set of package tests running in the 'Other-ML-Packages' build,
-the pipeline needs to be updated.
-The file in question is `azuredevops/templates/other-ml-job-template.yml`.
-In this file, the `packages` dictionary in the `parameters` section will need
-to be updated with the new package.
-The dictionary has keys of display names, and values of filenames (that is, the
-string to be used in `conda-<package>.yaml` etc.).
+To get a new set of package tests running in the `other-ml` jobs, the GitHub
+Actions workflows need to be updated.
+Add the package (that is, the string used in `conda-<package>.yaml` etc.) to the
+`mlpackage` list of the `other-ml` job in `.github/workflows/build-test.yml` and
+`.github/workflows/nightly.yml`.
+In `build-test.yml`, also add it to the `--other-ml` argument in the `coverage`
+job, which fails if the two lists differ.

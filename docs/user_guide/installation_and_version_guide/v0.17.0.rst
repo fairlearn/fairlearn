@@ -15,5 +15,10 @@ Bug fixes
 Documentation
 -------------
 
+* Replaced the remaining references to the removed Azure Pipelines setup in the
+  contributor guide and the :code:`test_othermlpackages` README with the current
+  GitHub Actions and CircleCI setup: :pr:`1919` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Other improvements
 ------------------

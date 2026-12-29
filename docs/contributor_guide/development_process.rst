@@ -11,7 +11,7 @@ target the :code:`main` branch. Maintainers are responsible for prompt
 review of pull requests.
 
 Pull requests against :code:`main` trigger automated tests that are run
-through Azure DevOps, GitHub Actions, and CircleCI. Additional test suites are
+through GitHub Actions and CircleCI. Additional test suites are
 run periodically. When adding new code paths or features, tests are a
 requirement to complete a pull request. They should be added in the
 :code:`test` directory.
@@ -235,14 +235,14 @@ Investigating automated test failures
 
 For every pull request to :code:`main` with automated tests, you can check
 the logs of the tests to find the root cause of failures. Our tests currently
-run through Azure Pipelines with steps for setup, testing, and teardown. The
-:code:`Checks` tab of a pull request contains a link to the
-`Azure Pipelines page <dev.azure.com/responsibleai/fairlearn/_build/results>`_),
+run through GitHub Actions, and CircleCI builds the documentation and runs its
+doctests. The list of checks at the bottom of a pull request links to each job,
 where you can review the logs by clicking on a specific step in the automated
 test sequence. If you encounter problems with this workflow, please reach out
 through `GitHub issues <https://github.com/fairlearn/fairlearn/issues>`_.
 
-To run the same tests locally, find the corresponding pipeline definition (a
-:code:`yml` file) in the :code:`devops` directory. It either directly contains
-the command to execute the tests (usually starting with
-:code:`python -m pytest`) or it refers to a template file with the command.
+To run the same tests locally, find the corresponding workflow definition (a
+:code:`yml` file) in the :code:`.github/workflows` directory. It either directly
+contains the command to execute the tests (usually including
+:code:`python -m pytest`) or it refers to another workflow file with the command.
+The CircleCI jobs are defined in :code:`.circleci/config.yml`.
