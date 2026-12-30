@@ -62,7 +62,8 @@ def test_regressor_partial_fit_does_not_expose_classes(fake_backend_env, classes
 @pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
 @pytest.mark.parametrize("cls", [AdversarialFairnessClassifier, AdversarialFairnessRegressor])
 @pytest.mark.parametrize("early_stop", [False, True])
-def test_callback_positive_label(fake_backend_env, cls, early_stop):
+@pytest.mark.parametrize("shuffle", [False, True])
+def test_callback_arguments(fake_backend_env, cls, early_stop, shuffle):
     y = Bin1d if cls is AdversarialFairnessClassifier else Cont2d[:, 0]
     expected_pos_label = np.unique(y)[1] if cls is AdversarialFairnessClassifier else None
     steps = []
@@ -84,6 +85,7 @@ def test_callback_positive_label(fake_backend_env, cls, early_stop):
         callbacks=callback,
         epochs=3,
         batch_size=-1,
+        shuffle=shuffle,
     )
     mitigator.fit(Bin2d, y, sensitive_features=Bin1d)
     assert steps == ([1] if early_stop else [1, 2, 3])

@@ -12,6 +12,13 @@ New features
 Bug fixes
 ---------
 
+* Callbacks of :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` and
+  :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` receive :code:`X`
+  and :code:`y` in the same order as the sensitive features when
+  :code:`shuffle=True`. Previously, only :code:`X` and :code:`y` were shuffled, so
+  fairness metrics computed in a callback were wrong: :pr:`1922` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 
