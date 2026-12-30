@@ -119,6 +119,26 @@ def test_1m_1sf_1cf_metric_dict(metric_fn):
     assert target.by_group[metric_fn.__name__][("g", "ba")] == exp_b_g
 
 
+def test_distinct_metric_parameters_with_same_internal_column_name():
+    def weighted_accuracy(y_true, y_pred, *, weight):
+        return skm.accuracy_score(y_true, y_pred, sample_weight=weight)
+
+    frame = MetricFrame(
+        metrics={"accuracy": skm.accuracy_score, "accuracy_sample": weighted_accuracy},
+        y_true=[1, 0, 1, 0],
+        y_pred=[1, 1, 0, 0],
+        sensitive_features=["a", "a", "b", "b"],
+        sample_params={
+            "accuracy": {"sample_weight": [3, 1, 1, 3]},
+            "accuracy_sample": {"weight": [1, 3, 3, 1]},
+        },
+    )
+
+    assert frame.overall.to_dict() == {"accuracy": 0.75, "accuracy_sample": 0.25}
+    np.testing.assert_array_equal(frame.by_group["accuracy"], [0.75, 0.75])
+    np.testing.assert_array_equal(frame.by_group["accuracy_sample"], [0.25, 0.25])
+
+
 def test_2m_2sf_2cf():
     funcs = {"recall": skm.recall_score, "prec": skm.precision_score}
     s_p = {"recall": {"sample_weight": s_w}}

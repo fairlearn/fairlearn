@@ -12,6 +12,9 @@ New features
 Bug fixes
 ---------
 
+* Fixed :class:`~fairlearn.metrics.MetricFrame` using another metric's sample
+  parameters when the combined metric and parameter names were identical.
+
 Documentation
 -------------
 
