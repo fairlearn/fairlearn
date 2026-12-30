@@ -16,7 +16,8 @@ Bug fixes
   :code:`classes` argument of :code:`partial_fit` to set up the target encoding,
   the loss and the number of outputs. Previously, a class that was missing from
   the first batch raised a :code:`ValueError` in a later batch, even when it was
-  listed in :code:`classes`.
+  listed in :code:`classes`: :pr:`1922` by
+  :user:`Davit Gamtenadze <DavitGamtenadze>`.
 
 Documentation
 -------------
