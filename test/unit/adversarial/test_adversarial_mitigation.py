@@ -60,6 +60,52 @@ def test_regressor_partial_fit_does_not_expose_classes(fake_backend_env, classes
 
 
 @pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+@pytest.mark.parametrize(
+    "classes, first_batch, loss, n_outputs",
+    [
+        ([0, 1], [0, 0, 0], "binary", 1),
+        ([0, 1, 2], [0, 1, 0], "multiclass", 3),
+        (["low", "mid", "high"], ["mid", "mid", "mid"], "multiclass", 3),
+    ],
+)
+@pytest.mark.parametrize("column_vector", [False, True])
+@pytest.mark.filterwarnings("ignore:A column-vector y was passed")
+def test_partial_fit_uses_classes_missing_from_first_batch(
+    fake_backend_env, classes, first_batch, loss, n_outputs, column_vector, mocker
+):
+    X, A = Cont2d[:3], [0, 1, 0]
+    batches = [np.array(first_batch), np.resize(classes, 3)]
+    # The columns of the encoded target follow the sorted classes. Binary targets
+    # keep only the column of the larger class.
+    encoded = [(y[:, None] == np.unique(classes))[:, -n_outputs:] for y in batches]
+    if column_vector:
+        batches = [y.reshape(-1, 1) for y in batches]
+
+    mitigator = get_instance(
+        cls=AdversarialFairnessClassifier, fake_backend=fake_backend_env, fake_mixin=True
+    )
+    train_step = mocker.spy(mitigator.backend, "train_step")
+    mitigator.partial_fit(X, batches[0], classes=classes, sensitive_features=A)
+    mitigator.partial_fit(X, batches[1], sensitive_features=A)
+
+    np.testing.assert_array_equal(mitigator.classes_, np.unique(classes))
+    assert mitigator.predictor_loss_ == loss
+    assert mitigator._y_transform.n_features_out_ == n_outputs
+    for call, expected in zip(train_step.call_args_list, encoded, strict=True):
+        np.testing.assert_array_equal(call.args[2], expected)
+    y_pred = mitigator.predict(X)
+    assert y_pred.shape == batches[0].shape
+    assert set(y_pred.ravel()) <= set(classes)
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
+def test_partial_fit_rejects_label_not_in_classes(fake_backend_env):
+    mitigator = get_instance(cls=AdversarialFairnessClassifier, fake_mixin=True)
+    with pytest.raises(ValueError, match="unknown categories"):
+        mitigator.partial_fit(Cont2d[:3], [0, 1, 2], classes=[0, 1], sensitive_features=[0, 1, 0])
+
+
+@pytest.mark.parametrize("fake_backend_env", ["torch", "tensorflow"], indirect=True)
 @pytest.mark.parametrize("cls", [AdversarialFairnessClassifier, AdversarialFairnessRegressor])
 @pytest.mark.parametrize("early_stop", [False, True])
 def test_callback_positive_label(fake_backend_env, cls, early_stop):

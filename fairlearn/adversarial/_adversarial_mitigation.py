@@ -6,7 +6,7 @@ import warnings
 from math import ceil
 from time import time
 
-from numpy import arange, argmax, unique, zeros
+from numpy import arange, argmax, ndim, unique, zeros
 from sklearn.base import (
     BaseEstimator,
     ClassifierMixin,
@@ -256,7 +256,7 @@ class _AdversarialFairness(BaseEstimator):
         self.warm_start = warm_start
         self.random_state = random_state
 
-    def __setup(self, X, y, A):
+    def __setup(self, X, y, A, classes=None):
         """
         Initialize model from parameters and data.
 
@@ -272,6 +272,8 @@ class _AdversarialFairness(BaseEstimator):
             Target values.
         A : array-like
             Sensitive features.
+        classes : numpy.ndarray of shape (n_classes,), default=None
+            All the classes that can appear in y. If None, they are taken from y.
         """
         self._validate_backend()
 
@@ -343,7 +345,13 @@ class _AdversarialFairness(BaseEstimator):
             else:
                 self.callbacks_ = [self.callbacks]
 
-        self.predictor_loss_ = self.predictor_function_ = type_of_target(y)
+        # The first batch passed to partial_fit may lack some of the classes, so the
+        # type and the encoding of the target are inferred from classes when given.
+        y_values = y
+        if classes is not None:
+            y_values = classes.reshape(-1, 1) if ndim(y) == 2 else classes
+
+        self.predictor_loss_ = self.predictor_function_ = type_of_target(y_values)
         self.adversary_loss_ = type_of_target(A)
 
         for kw, kwname in (
@@ -368,7 +376,7 @@ class _AdversarialFairness(BaseEstimator):
 
         self._y_transform = FloatTransformer(transformer=self.y_transform)
         self._sf_transform = FloatTransformer(transformer=self.sf_transform)
-        self._y_transform.fit(y)
+        self._y_transform.fit(y_values)
         self._sf_transform.fit(A)
 
         if self.cuda and not isinstance(self.cuda, str):
@@ -534,7 +542,8 @@ class _AdversarialFairness(BaseEstimator):
 
         sensitive_features : array-like of shape (n_samples,), default=None
             The sensitive features for each sample. If None, a vector of zeros
-            will be used.
+            will be used. Discrete sensitive features must contain all their
+            possible values in the first call to partial_fit.
 
         Returns
         -------
@@ -544,7 +553,9 @@ class _AdversarialFairness(BaseEstimator):
         first_call = not hasattr(self, "_is_setup")
 
         if first_call and is_classifier(self) and classes is not None:
-            self.classes_ = classes
+            self.classes_ = classes = unique(classes)
+        else:
+            classes = None
         _check_2d(X)
         if not first_call and self.n_features_in_ != X.shape[1]:
             raise ValueError(
@@ -552,7 +563,7 @@ class _AdversarialFairness(BaseEstimator):
                 f"is expecting {self.n_features_in_} features as input"
             )
 
-        X, y, A = self._validate_input(X, y, sensitive_features, first_call)
+        X, y, A = self._validate_input(X, y, sensitive_features, first_call, classes)
         self.backendEngine_.train_step(X, y, A)
 
         return self
@@ -608,7 +619,7 @@ class _AdversarialFairness(BaseEstimator):
         y_pred = self._y_transform.inverse_transform(y_pred)
         return y_pred
 
-    def _validate_input(self, X, y, A, reinitialize=False):
+    def _validate_input(self, X, y, A, reinitialize=False, classes=None):
         """
         Validate input data and optionally set up the estimator.
 
@@ -622,6 +633,8 @@ class _AdversarialFairness(BaseEstimator):
             The sensitive features.
         reinitialize : bool, default=False
             If True, force reinitialization of the estimator.
+        classes : numpy.ndarray of shape (n_classes,), default=None
+            All the classes that can appear in y. Only used to set up the estimator.
 
         Returns
         -------
@@ -684,7 +697,7 @@ class _AdversarialFairness(BaseEstimator):
             check_consistent_length(X, A)
 
         if (not is_fitted) or (reinitialize):
-            self.__setup(X, y, A)
+            self.__setup(X, y, A, classes)
 
         if is_classifier(self) and not hasattr(self, "classes_"):
             self.classes_ = unique(y)
