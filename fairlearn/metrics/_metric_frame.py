@@ -1033,6 +1033,9 @@ class MetricFrame:
                 continue
 
             col_name = f"{name}_{param_name}"
+            # Distinct metric and parameter names can produce the same joined name.
+            while col_name in all_data:
+                col_name += "_"
             all_data[col_name] = np.asarray(param_value)
             kw_argument_mapping[param_name] = col_name
 
