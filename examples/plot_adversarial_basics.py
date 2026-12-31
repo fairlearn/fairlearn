@@ -98,7 +98,7 @@ mitigator = AdversarialFairnessClassifier(
     adversary_model=[3, "leaky_relu"],
     batch_size=2**8,
     progress_updates=0.5,
-    random_state=123,
+    random_state=0,
 )
 
 # %%
@@ -140,7 +140,7 @@ print(mf.by_group)
 
 # %%
 # The above statistics tell us that the accuracy of our model is quite good,
-# 90% for females and 72% for males. However, the selection rates differ, so there
+# 91% for females and 71% for males. However, the selection rates differ, so there
 # is a large demographic disparity here. When using adversarial fairness
 # out-of-the-box, users may not yield such
 # good training results after the first attempt. In general, training

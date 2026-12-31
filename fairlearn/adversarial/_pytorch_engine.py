@@ -1,6 +1,8 @@
 # Copyright (c) Fairlearn contributors.
 # Licensed under the MIT License.
 
+from numpy import iinfo, int32
+
 from ._backend_engine import BackendEngine
 from ._constants import _MODEL_UNRECOGNIZED_ITEM, _MODEL_UNRECOGNIZED_STR
 
@@ -21,7 +23,7 @@ class PytorchEngine(BackendEngine):
         global torch
         import torch
 
-        torch.manual_seed(base.random_state_.random())
+        torch.manual_seed(base.random_state_.randint(iinfo(int32).max))
 
         self.model_class = torch.nn.Module
         self.optim_class = torch.optim.Optimizer

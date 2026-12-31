@@ -5,7 +5,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fairlearn.adversarial import AdversarialFairnessClassifier
+from fairlearn.adversarial import (
+    AdversarialFairnessClassifier,
+    AdversarialFairnessRegressor,
+)
 
 torch = pytest.importorskip("torch")
 from skorch import NeuralNetClassifier  # noqa
@@ -119,3 +122,24 @@ def test_adversarial_classification():
     )
 
     ptc.run_AdversarialFairness_classification(mitigator)
+
+
+def test_adversarial_random_state():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(60, 3))
+    y = rng.normal(size=60)
+    sensitive_features = rng.integers(0, 2, size=60)
+
+    def fit_predict(random_state):
+        mitigator = AdversarialFairnessRegressor(
+            backend="torch",
+            predictor_model=[4, "tanh"],
+            adversary_model=[4, "tanh"],
+            batch_size=20,
+            random_state=random_state,
+        )
+        mitigator.fit(X, y, sensitive_features=sensitive_features)
+        return mitigator.predict(X)
+
+    np.testing.assert_array_equal(fit_predict(1), fit_predict(1))
+    assert not np.allclose(fit_predict(1), fit_predict(2))
