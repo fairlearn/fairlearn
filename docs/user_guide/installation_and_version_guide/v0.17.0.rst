@@ -12,6 +12,11 @@ New features
 Bug fixes
 ---------
 
+* :meth:`fairlearn.preprocessing.PrototypeRepresentationLearner.predict` no longer
+  warns that :code:`X` does not have valid feature names when the estimator was
+  fitted on a DataFrame and :code:`X` has the same columns: :pr:`1927` by
+  :user:`Spilios Dimakopoulos <SpiliosDimakopoulos>`.
+
 Documentation
 -------------
 

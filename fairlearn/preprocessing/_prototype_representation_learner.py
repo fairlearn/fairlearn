@@ -434,8 +434,6 @@ class PrototypeRepresentationLearner(ClassifierMixin, TransformerMixin, BaseEsti
         """
         check_is_fitted(self)
 
-        X = validate_data(self, X, reset=False)
-
         binary_predictions = (self.predict_proba(X)[:, 1] > 0.5).astype(int)
 
         return self._label_encoder.inverse_transform(binary_predictions)
