@@ -47,6 +47,8 @@ In other words, :math:`\mathbf{w}_j^*` is the solution to a linear regression pr
 project :math:`\mathbf{z}_j` onto the centered sensitive features. The weight matrix
 :math:`\mathbf{W}^* = (\mathbf{w}_1^*, \dots, \mathbf{w}_{m_{ns}}^*)` is thus obtained by solving
 this regression for each non-sensitive feature.
+A sensitive feature that is constant during fitting has zero weight, even if its
+value changes at transform time.
 
 Once we have the optimal weight matrix :math:`\mathbf{W}^*`, we compute the **residual
 non-sensitive features** :math:`\mathbf{Z}^*` as follows:

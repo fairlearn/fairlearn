@@ -132,6 +132,27 @@ def test__check_sensitive_features_in_X_array_dataframe(
         remover._check_sensitive_features_in_X(X)
 
 
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_constant_sensitive_feature_has_no_effect(dtype):
+    # The mean of seven copies of 0.1 can differ from the stored value.
+    X = np.column_stack((np.full(7, 0.1), np.arange(1, 8))).astype(dtype)
+    remover = CorrelationRemover(sensitive_feature_ids=[0]).fit(X)
+
+    np.testing.assert_array_equal(remover.transform(X), X[:, 1:])
+    # A different value at transform time should not introduce a correction either.
+    np.testing.assert_array_equal(remover.transform([[0.2, 10]]), [[10]])
+
+
+def test_constant_sensitive_feature_preserves_other_corrections():
+    x = np.arange(7)
+    X = np.column_stack((x, np.full(7, 0.1), x**2, 2 * x + x**2))
+    remover = CorrelationRemover(sensitive_feature_ids=[0, 1, 2]).fit(X)
+
+    # Only the two varying features contribute to the projection.
+    np.testing.assert_array_equal(remover.beta_[1], [0])
+    np.testing.assert_allclose(remover.transform(X), X[:, 3].mean(), rtol=0, atol=1e-12)
+
+
 def test_correlation_remover_centers_each_sensitive_feature_separately(constructor) -> None:
     # Two sensitive features with very different means, e.g. a one-hot column
     # and a numeric one. Each must be centered by its own mean, otherwise the

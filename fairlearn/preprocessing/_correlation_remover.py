@@ -65,6 +65,8 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
     we project :math:`\mathbf{z}_j` onto the centered sensitive features. The weight matrix
     :math:`\mathbf{W}^* = (\mathbf{w}_1^*, \dots, \mathbf{w}_{m_{ns}}^*)` is thus obtained by
     solving this regression for each non-sensitive feature.
+    A sensitive feature that is constant during fitting has zero weight, even if its
+    value changes at transform time.
 
     Once we have the optimal weight matrix :math:`\mathbf{W}^*`, we compute the **residual
     non-sensitive features** :math:`\mathbf{Z}^*` as follows:
@@ -151,13 +153,22 @@ class CorrelationRemover(TransformerMixin, BaseEstimator):
 
         X_use, X_sensitive = self._split_X(X)
 
-        # correctly handle zero provided sensitive features
-        self.sensitive_mean_ = (
-            np.array([]) if X_sensitive.shape[1] == 0 else X_sensitive.mean(axis=0)
-        )
+        # A rounded mean can turn a constant column into a nonzero intercept
+        # in the least-squares fit. Use the observed value exactly in that case.
+        constant = X_sensitive.min(axis=0) == X_sensitive.max(axis=0)
+        if constant.any():
+            means = X_sensitive[:, ~constant].mean(axis=0)
+            self.sensitive_mean_ = X_sensitive[0].astype(means.dtype)
+            self.sensitive_mean_[~constant] = means
+        else:
+            self.sensitive_mean_ = (
+                np.array([]) if X_sensitive.shape[1] == 0 else X_sensitive.mean(axis=0)
+            )
 
         X_s_center = X_sensitive - self.sensitive_mean_
         self.beta_, _, _, _ = np.linalg.lstsq(X_s_center, X_use, rcond=None)
+        # Roundoff in the solver can leave small weights on zero columns.
+        self.beta_[constant] = 0
 
         self._n_features_in_ = X.shape[1]
         return self
