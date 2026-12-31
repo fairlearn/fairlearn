@@ -133,6 +133,16 @@ def test_transform_sensitive_features_with_two_dimensions():
     np.testing.assert_allclose(expected_X_transformed, X_transformed, atol=1e-4)
 
 
+def test_predict_keeps_feature_names():
+    X = pd.DataFrame({"a": [10, 20], "b": [10, 20]})
+    y = np.array([0, 1])
+    prl = PrototypeRepresentationLearner(n_prototypes=2, max_iter=3, random_state=42)
+    prl.fit(X, y)
+
+    # Warnings are errors in the test configuration
+    prl.predict(X)
+
+
 def test_predict_without_target_raises():
     X = np.array([[10, 10], [200, 200], [10, 10], [300, 300]])
     y = None
