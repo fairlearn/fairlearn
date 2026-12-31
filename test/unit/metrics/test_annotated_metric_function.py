@@ -75,3 +75,30 @@ def test_dataframe_types_2d_array(constructor):
     func = functools.partial(roc_auc_score, multi_class="ovr", labels=[0, 1, 2])
     fc = AnnotatedMetricFunction(func=func, name="rod_auc_score")
     assert round(fc(df_native), 3) == 0.508
+
+
+def test_numeric_columns_are_not_stacked(constructor, monkeypatch):
+    # Stacking the entries of a column one by one is very slow
+    df_native = constructor({"y_true": [0, 1, 1], "y_pred": [0, 0, 1], "weight": [1.0, 0.5, 0.5]})
+    fc = AnnotatedMetricFunction(
+        func=accuracy_score, kw_argument_mapping={"sample_weight": "weight"}
+    )
+
+    def fail(*args, **kwargs):
+        raise AssertionError("np.stack called for a numeric column")
+
+    monkeypatch.setattr(np, "stack", fail)
+    assert fc(df_native) == 0.75
+
+
+def test_metric_cannot_modify_dataframe(constructor):
+    def modifying_metric(y_true, y_pred):
+        y_true[:] = 5
+        y_pred[:] = 5
+        return 0
+
+    df_native = constructor({"y_true": [0, 1, 1], "y_pred": [0.0, 0.5, 1.0]})
+    AnnotatedMetricFunction(func=modifying_metric)(df_native)
+
+    unchanged = AnnotatedMetricFunction(func=lambda y_true, y_pred: [list(y_true), list(y_pred)])
+    assert unchanged(df_native) == [[0, 1, 1], [0.0, 0.5, 1.0]]
