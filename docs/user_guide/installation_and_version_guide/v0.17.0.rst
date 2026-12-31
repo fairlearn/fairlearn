@@ -13,7 +13,8 @@ Bug fixes
 ---------
 
 * :class:`~fairlearn.preprocessing.CorrelationRemover` no longer shifts non-sensitive
-  features when a sensitive feature is constant during fitting (by :user:`loaff123`).
+  features when a sensitive feature is constant during fitting
+  (:pr:`1925` by :user:`loaff123`).
 
 Documentation
 -------------
