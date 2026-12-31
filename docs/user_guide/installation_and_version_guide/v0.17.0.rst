@@ -15,7 +15,7 @@ Bug fixes
 * :class:`~fairlearn.adversarial.AdversarialFairnessClassifier` and
   :class:`~fairlearn.adversarial.AdversarialFairnessRegressor` respect
   :code:`random_state` with the PyTorch backend. Previously, PyTorch was seeded
-  with :code:`0` for every value of :code:`random_state`: :pr:`XXXX` by
+  with :code:`0` for every value of :code:`random_state`: :pr:`1924` by
   :user:`Mfawad11`.
 
 Documentation
