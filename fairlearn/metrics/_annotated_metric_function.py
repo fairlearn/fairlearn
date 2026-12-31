@@ -18,6 +18,16 @@ _METRIC_FUNCTION_NONE = "Found 'None' instead of metric function"
 _METRIC_FUNCTION_NOT_CALLABLE = "Object passed as metric function not callable"
 
 
+def _column_to_ndarray(column: nw.Series) -> np.ndarray:
+    """Convert a DataFrame column to an array which can be passed to a metric function."""
+    values = column.to_numpy()
+    if values.dtype == object:
+        # The entries can be arrays themselves, if the user passed in a 2D array
+        return np.stack(list(values))
+    # Make a copy, so that metric functions cannot modify the DataFrame
+    return np.array(values)
+
+
 class AnnotatedMetricFunction[R]:
     """Wraps functions to make them callable with a DataFrame argument.
 
@@ -91,17 +101,17 @@ class AnnotatedMetricFunction[R]:
 
         The second issue is coping with when users have passed in a 2D array as
         a named argument (especially, `y_true` or `y_pred`).
-        For this reason, we perform an extra `np.stack` operation, to make sure the
-        expected types are passed to the underlying metric function.
+        For this reason, we perform an extra `np.stack` operation on object columns, to
+        make sure the expected types are passed to the underlying metric function.
         """
         df_nw = nw.from_native(df, eager_only=True, pass_through=False)
         assert isinstance(df_nw, nw.DataFrame)
         args = [
-            np.stack(list(df_nw.get_column(arg_name).to_numpy()))
+            _column_to_ndarray(df_nw.get_column(arg_name))
             for arg_name in self.postional_argument_names
         ]
         kwargs = {
-            func_arg_name: np.stack(list(df_nw.get_column(data_arg_name).to_numpy()))
+            func_arg_name: _column_to_ndarray(df_nw.get_column(data_arg_name))
             for func_arg_name, data_arg_name in self.kw_argument_mapping.items()
         }
         return self.func(*args, **kwargs)
