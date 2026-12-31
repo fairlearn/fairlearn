@@ -21,4 +21,4 @@ Other improvements
 * :class:`~fairlearn.metrics.MetricFrame` is much faster on numeric labels,
   predictions and sample parameters, especially with bootstrapping. Its columns
   are no longer rebuilt one entry at a time for each metric, group and bootstrap
-  sample.
+  sample. :pr:`1923` by :user:`youssef061204`.
