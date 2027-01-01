@@ -9,6 +9,11 @@ v0.17.0
 New features
 ------------
 
+* :class:`~fairlearn.postprocessing.ThresholdOptimizer` supports
+  :code:`control_features` in :code:`fit` and :code:`predict`. The thresholds are chosen
+  separately for each control feature value, so that the fairness constraint holds within
+  each value: :pr:`1928` by :user:`ninjahawk`.
+
 Bug fixes
 ---------
 

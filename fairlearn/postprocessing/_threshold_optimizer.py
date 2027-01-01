@@ -21,11 +21,11 @@ import pandas as pd
 from sklearn import clone
 from sklearn.base import BaseEstimator, MetaEstimatorMixin
 from sklearn.exceptions import NotFittedError
-from sklearn.utils import Bunch
+from sklearn.utils import Bunch, _safe_indexing, check_random_state
 from sklearn.utils.validation import check_is_fitted
 
 from ..utils._common import _get_soft_predictions
-from ..utils._input_validation import _KW_CONTROL_FEATURES, _validate_and_reformat_input
+from ..utils._input_validation import _validate_and_reformat_input
 from ._constants import (
     BASE_ESTIMATOR_NONE_ERROR_MESSAGE,
     BASE_ESTIMATOR_NOT_FITTED_WARNING,
@@ -33,6 +33,7 @@ from ._constants import (
     OUTPUT_SEPARATOR,
     SCORE_KEY,
     SENSITIVE_FEATURE_KEY,
+    UNSEEN_CONTROL_FEATURES_ERROR_MESSAGE,
 )
 from ._interpolated_thresholder import InterpolatedThresholder
 from ._relaxed_constraints import maximize_objective_with_tolerance
@@ -96,7 +97,10 @@ OBJECTIVES_FOR_EQUALIZED_ODDS = {
     "balanced_accuracy_score",
 }
 
-NO_CONTROL_FEATURES = "Control features are not supported by ThresholdOptimizer"
+CONTROL_FEATURES_MISMATCH_ERROR_MESSAGE = (
+    "`control_features` must be passed to `predict` if and only if they were passed to `fit`."
+)
+CONTROL_FEATURE_VALUE_ERROR_MESSAGE = "Control feature value {}: {}"
 NOT_SUPPORTED_CONSTRAINTS_ERROR_MESSAGE = (
     "Currently only the following constraints are supported: {}.".format(
         ", ".join(sorted(ALL_CONSTRAINTS))
@@ -210,6 +214,20 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
 
         .. versionadded:: 0.13.0
 
+    Attributes
+    ----------
+    estimator_ : object
+        The fitted base estimator.
+
+    interpolated_thresholder_ : InterpolatedThresholder or None
+        The thresholds for each sensitive feature value. None if `control_features`
+        were passed to :meth:`fit`.
+
+    control_feature_optimizers_ : dict or None
+        Maps each control feature value to the :class:`ThresholdOptimizer` that holds its
+        thresholds. None if no `control_features` were passed to :meth:`fit`.
+
+        .. versionadded:: 0.17.0
 
     Notes
     -----
@@ -272,7 +290,7 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
         self.predict_method = predict_method
         self.tol = tol
 
-    def fit(self, X, y, *, sensitive_features, **kwargs):
+    def fit(self, X, y, *, sensitive_features, control_features=None, **kwargs):
         """Fit the model.
 
         The fit is based on training features and labels, sensitive features,
@@ -287,14 +305,21 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             The label vector. This must only contain binary labels (0 and 1).
         sensitive_features : numpy.ndarray, list, pandas.DataFrame, or pandas.Series
             sensitive features to identify groups by
+        control_features : numpy.ndarray, list, pandas.DataFrame, or pandas.Series, default=None
+            Control features stratify the data. The thresholds are chosen separately for
+            each control feature value, so that the constraint holds within each value, but
+            not between them. The estimator is fitted once, on all data.
+
+            .. versionadded:: 0.17.0
 
         Raises
         ------
         ValueError
             If `estimator` is `None`, if `constraints` or `objective` is not
             supported, if `tol` is not `None` or a non-negative number, if `tol` is
-            set together with ``constraints="equalized_odds"``, or if
-            `control_features` is passed in `kwargs`.
+            set together with ``constraints="equalized_odds"``, or if a
+            sensitive feature value has only one label, overall or within a control
+            feature value.
         """
         if self.estimator is None:
             raise ValueError(BASE_ESTIMATOR_NONE_ERROR_MESSAGE)
@@ -326,13 +351,16 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
 
         self._predict_method = self.predict_method
 
-        if kwargs.get(_KW_CONTROL_FEATURES) is not None:
-            raise ValueError(NO_CONTROL_FEATURES)
-
-        _, _, sensitive_feature_vector, _ = _validate_and_reformat_input(
+        (
+            _,
+            _,
+            sensitive_feature_vector,
+            control_feature_vector,
+        ) = _validate_and_reformat_input(
             X,
             y,
             sensitive_features=sensitive_features,
+            control_features=control_features,
             enforce_binary_labels=True,
         )
 
@@ -356,6 +384,36 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             self.estimator_ = self.estimator
 
         scores = _get_soft_predictions(self.estimator_, X, self._predict_method)
+        if control_feature_vector is None:
+            self.control_feature_optimizers_ = None
+            self._optimize_thresholds(sensitive_feature_vector, y, scores)
+            return self
+
+        control_feature_optimizers = {}
+        for control_feature_value in control_feature_vector.unique():
+            mask = (control_feature_vector == control_feature_value).to_numpy()
+            params = self.get_params(deep=False) | {"estimator": self.estimator_, "prefit": True}
+            optimizer = ThresholdOptimizer(**params)
+            optimizer.estimator_ = self.estimator_
+            optimizer.control_feature_optimizers_ = None
+            optimizer._predict_method = self._predict_method
+            try:
+                optimizer._optimize_thresholds(
+                    sensitive_feature_vector[mask],
+                    _safe_indexing(y, mask),
+                    _safe_indexing(scores, mask),
+                )
+            except ValueError as e:
+                raise ValueError(
+                    CONTROL_FEATURE_VALUE_ERROR_MESSAGE.format(control_feature_value, e)
+                ) from e
+            control_feature_optimizers[control_feature_value] = optimizer
+        self.interpolated_thresholder_ = None
+        self.control_feature_optimizers_ = control_feature_optimizers
+        return self
+
+    def _optimize_thresholds(self, sensitive_features, labels, scores):
+        """Choose the thresholds for each sensitive feature value."""
         if self.constraints == "equalized_odds":
             self.x_metric_ = "false_positive_rate"
             self.y_metric_ = "true_positive_rate"
@@ -366,11 +424,10 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             threshold_optimization_method = self._threshold_optimization_for_simple_constraints
 
         self.interpolated_thresholder_ = threshold_optimization_method(
-            sensitive_feature_vector, y, scores
+            sensitive_features, labels, scores
         )
-        return self
 
-    def predict(self, X, *, sensitive_features, random_state=None):
+    def predict(self, X, *, sensitive_features, control_features=None, random_state=None):
         """Predict label for each sample in X while taking into account sensitive features.
 
         Parameters
@@ -379,6 +436,10 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             feature matrix
         sensitive_features : numpy.ndarray, list, pandas.DataFrame, pandas.Series
             sensitive features to identify groups by
+        control_features : numpy.ndarray, list, pandas.DataFrame, pandas.Series, default=None
+            Control features. Required if they were passed to :meth:`fit`.
+
+            .. versionadded:: 0.17.0
         random_state : int or :class:`numpy.random.RandomState` instance, default=None
             Controls random numbers used for randomized predictions. Pass an
             int for reproducible output across multiple function calls.
@@ -391,11 +452,13 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             a scalar. Otherwise the result will be a vector.
         """
         check_is_fitted(self)
-        return self.interpolated_thresholder_.predict(
-            X, sensitive_features=sensitive_features, random_state=random_state
-        )
+        random_state = check_random_state(random_state)
+        positive_probs = self._pmf_predict(
+            X, sensitive_features=sensitive_features, control_features=control_features
+        )[:, 1]
+        return (positive_probs >= random_state.rand(len(positive_probs))) * 1
 
-    def _pmf_predict(self, X, *, sensitive_features):
+    def _pmf_predict(self, X, *, sensitive_features, control_features=None):
         """Probabilistic mass function.
 
         Parameters
@@ -404,6 +467,8 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             Feature matrix
         sensitive_features : numpy.ndarray, list, pandas.DataFrame, pandas.Series
             Sensitive features to identify groups by
+        control_features : numpy.ndarray, list, pandas.DataFrame, pandas.Series, default=None
+            Control features. Required if they were passed to :meth:`fit`.
 
         Returns
         -------
@@ -413,9 +478,44 @@ class ThresholdOptimizer(MetaEstimatorMixin, BaseEstimator):
             add up to 1.
         """
         check_is_fitted(self)
-        return self.interpolated_thresholder_._pmf_predict(
-            X, sensitive_features=sensitive_features
+        # objects that were pickled before version 0.17 do not have the attribute
+        optimizers = getattr(self, "control_feature_optimizers_", None)
+        if (control_features is None) != (optimizers is None):
+            raise ValueError(CONTROL_FEATURES_MISMATCH_ERROR_MESSAGE)
+        if control_features is None:
+            return self.interpolated_thresholder_._pmf_predict(
+                X, sensitive_features=sensitive_features
+            )
+
+        (
+            _,
+            _,
+            sensitive_feature_vector,
+            control_feature_vector,
+        ) = _validate_and_reformat_input(
+            X,
+            expect_y=False,
+            sensitive_features=sensitive_features,
+            control_features=control_features,
         )
+
+        pmf = np.empty((len(control_feature_vector), 2))
+        for control_feature_value in control_feature_vector.unique():
+            if control_feature_value not in optimizers:
+                raise ValueError(
+                    UNSEEN_CONTROL_FEATURES_ERROR_MESSAGE.format(control_feature_value)
+                )
+            mask = (control_feature_vector == control_feature_value).to_numpy()
+            optimizer = optimizers[control_feature_value]
+            try:
+                pmf[mask] = optimizer._pmf_predict(
+                    _safe_indexing(X, mask), sensitive_features=sensitive_feature_vector[mask]
+                )
+            except ValueError as e:
+                raise ValueError(
+                    CONTROL_FEATURE_VALUE_ERROR_MESSAGE.format(control_feature_value, e)
+                ) from e
+        return pmf
 
     def _threshold_optimization_for_simple_constraints(
         self, sensitive_features, labels, scores

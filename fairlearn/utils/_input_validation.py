@@ -123,7 +123,7 @@ def _validate_and_reformat_input(
         if len(control_features.shape) > 1 and control_features.shape[1] > 1:
             control_features = _merge_columns(control_features)
 
-        control_features = pd.Series(control_features.squeeze())
+        control_features = pd.Series(control_features.reshape(-1))
 
     # If we don't have a y, then need to fiddle with return type to
     # avoid a warning from pandas
