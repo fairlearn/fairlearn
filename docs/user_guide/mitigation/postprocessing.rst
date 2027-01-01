@@ -427,6 +427,63 @@ argue that this constitutes
 under US anti-discrimination law or direct discrimination under
 EU non-discrimination law in contexts covered by these laws.
 
+.. _threshold_optimizer_control_features:
+
+Control features
+~~~~~~~~~~~~~~~~
+
+Like the :ref:`reductions <reductions>` approach, :class:`ThresholdOptimizer` supports
+*control features*.
+A control feature stratifies the dataset, and the fairness constraint is applied
+within each stratum, but not between strata.
+:class:`ThresholdOptimizer` fits the estimator once, on all data, and then chooses
+separate thresholds for each combination of control and sensitive feature values.
+In the example below, the constraint is that men and women with the same income level are
+selected at the same rate:
+
+.. doctest:: control_features
+
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> from sklearn.linear_model import LogisticRegression
+    >>> from fairlearn.metrics import MetricFrame, selection_rate
+    >>> from fairlearn.postprocessing import ThresholdOptimizer
+    >>> rng = np.random.default_rng(0)
+    >>> income = rng.choice(["high", "low"], 10000)
+    >>> gender = rng.choice(["Female", "Male"], 10000)
+    >>> score = 1.0 * (income == "high") + 0.5 * (gender == "Male") + rng.normal(size=10000)
+    >>> y = (score + rng.normal(size=10000) > 1).astype(int)
+    >>> X = pd.DataFrame({"score": score})
+    >>> threshold_optimizer = ThresholdOptimizer(
+    ...     estimator=LogisticRegression(), constraints="demographic_parity")
+    >>> _ = threshold_optimizer.fit(
+    ...     X, y, sensitive_features=gender, control_features=income)
+    >>> y_pred = threshold_optimizer.predict(
+    ...     X, sensitive_features=gender, control_features=income, random_state=0)
+    >>> MetricFrame(
+    ...     metrics=selection_rate, y_true=y, y_pred=y_pred,
+    ...     sensitive_features={"gender": gender}, control_features={"income": income},
+    ... ).by_group.round(2)
+    income  gender
+    high    Female    0.56
+            Male      0.57
+    low     Female    0.23
+            Male      0.23
+    Name: selection_rate, dtype: float64
+
+The thresholds of each income level are in
+:code:`threshold_optimizer.control_feature_optimizers_`, a dictionary of
+:class:`ThresholdOptimizer` objects.
+Each of them can be passed to :func:`plot_threshold_optimizer`.
+
+Control features should be chosen with caution, since they may have a correlation with the
+sensitive features due to historical biases.
+If fewer women have a high income, the overall selection rates of men and women still differ.
+Each additional stratum also leaves fewer samples to choose the thresholds from.
+If a combination of control and sensitive feature values has samples with only one label,
+:code:`fit` raises an error.
+If it has no samples, :code:`predict` raises an error for samples with that combination.
+
 Using a pre-trained estimator
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

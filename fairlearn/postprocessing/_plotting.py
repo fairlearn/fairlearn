@@ -6,7 +6,7 @@
 import pandas as pd
 from sklearn.utils.validation import check_is_fitted
 
-from ._constants import _MATPLOTLIB_IMPORT_ERROR_MESSAGE
+from ._constants import _CONTROL_FEATURES_PLOT_ERROR_MESSAGE, _MATPLOTLIB_IMPORT_ERROR_MESSAGE
 from ._threshold_optimizer import ThresholdOptimizer
 
 _debug_colors = None
@@ -110,7 +110,9 @@ def plot_threshold_optimizer(threshold_optimizer: ThresholdOptimizer, ax=None, s
     Raises
     ------
     ValueError
-        If `threshold_optimizer` is not a :class:`.ThresholdOptimizer`.
+        If `threshold_optimizer` is not a :class:`.ThresholdOptimizer`, or if it was
+        fitted with control features. In that case, plot each value of its
+        `control_feature_optimizers_`.
     sklearn.exceptions.NotFittedError
         If `threshold_optimizer` has not been fitted.
     RuntimeError
@@ -123,6 +125,8 @@ def plot_threshold_optimizer(threshold_optimizer: ThresholdOptimizer, ax=None, s
 
     _raise_if_not_threshold_optimizer(threshold_optimizer)
     check_is_fitted(threshold_optimizer)
+    if getattr(threshold_optimizer, "control_feature_optimizers_", None) is not None:
+        raise ValueError(_CONTROL_FEATURES_PLOT_ERROR_MESSAGE)
 
     if ax is None:
         ax = plt.axes()

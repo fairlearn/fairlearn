@@ -10,10 +10,18 @@ OUTPUT_SEPARATOR = "-" * 65
 _MATPLOTLIB_IMPORT_ERROR_MESSAGE = (
     "Please make sure to install fairlearn[customplots] to use the postprocessing plots."
 )
+_CONTROL_FEATURES_PLOT_ERROR_MESSAGE = (
+    "The ThresholdOptimizer was fitted with control features and has separate thresholds for"
+    " each control feature value. Plot each value of `control_feature_optimizers_` instead."
+)
 BASE_ESTIMATOR_NONE_ERROR_MESSAGE = "The base estimator cannot be `None`."
 UNSEEN_SENSITIVE_FEATURES_ERROR_MESSAGE = (
     "No threshold is available for the sensitive feature values {}. Predictions can only"
     " be made for the groups seen during fit."
+)
+UNSEEN_CONTROL_FEATURES_ERROR_MESSAGE = (
+    "No threshold is available for the control feature value {}. Predictions can only"
+    " be made for the values seen during fit."
 )
 BASE_ESTIMATOR_NOT_FITTED_WARNING = (
     "The value of `prefit` is `True`, but `check_is_fitted` raised `NotFittedError` on"
