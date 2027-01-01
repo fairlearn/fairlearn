@@ -452,6 +452,9 @@ class _AdversarialFairness(BaseEstimator):
         predictor_losses = [None]
         adversary_losses = []
 
+        # Callbacks get the unshuffled data, in the same order as sensitive_features.
+        X_callback, y_callback = X, y
+
         self.n_iter_ = 0
         for epoch in range(epochs):
             if self.shuffle:
@@ -496,11 +499,11 @@ class _AdversarialFairness(BaseEstimator):
                 if self.callbacks_:
                     stop = False
                     for cb in self.callbacks_:
-                        y_true = self._y_transform.inverse_transform(y)
+                        y_true = self._y_transform.inverse_transform(y_callback)
                         result = cb(
                             self,
                             step=self.n_iter_,
-                            X=X,
+                            X=X_callback,
                             y=y_true,
                             z=sensitive_features,
                             pos_label=self.classes_[1] if is_classifier(self) else None,
