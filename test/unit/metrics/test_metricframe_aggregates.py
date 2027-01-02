@@ -1947,6 +1947,24 @@ class Test1m1sf0cfErrorHandlingSeries:
         assert np.isnan(target_ratio)
 
 
+@pytest.mark.parametrize("method", ["between_groups", "to_overall"])
+def test_difference_boolean_metric(method):
+    def has_false_negative(y_true, y_pred):
+        return np.any((y_true == 1) & (y_pred == 0))
+
+    frame = metrics.MetricFrame(
+        metrics={"missed": has_false_negative, "rate": metrics.selection_rate},
+        y_true=[1, 1, 1, 1],
+        y_pred=[0, 1, 1, 1],
+        sensitive_features=["a", "a", "b", "b"],
+    )
+
+    difference = frame.difference(method=method)
+    assert difference["missed"] == 1
+    assert difference["rate"] == (0.5 if method == "between_groups" else 0.25)
+    assert frame.by_group["missed"].dtype == bool
+
+
 def test_empty_input_raises_clear_error():
     """An empty dataset raises a fairlearn error instead of a numpy one."""
     with pytest.raises(ValueError, match="at least one sample"):

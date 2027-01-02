@@ -214,6 +214,9 @@ class DisaggregatedResult:
 
         # Fill all non-scalar values with NaN
         mf = _coerce_non_scalar(self.by_group, errors)
+        # NumPy cannot subtract booleans. Treat flags as 0/1 for the difference only.
+        for column in mf.select_dtypes(include="bool"):
+            mf[column] = mf[column].astype(int)
 
         if control_feature_names is None:
             result = (mf - subtrahend).abs().max()
