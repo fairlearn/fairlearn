@@ -12,6 +12,10 @@ New features
 Bug fixes
 ---------
 
+* :meth:`~fairlearn.metrics.MetricFrame.difference` now treats Boolean metric
+  results as 0 and 1 when computing differences. The original group and
+  overall results remain Boolean.
+
 Documentation
 -------------
 
